@@ -12,20 +12,20 @@ Scout runs as a public service. Ask it for a traction brief on any GitHub projec
 
 ```bash
 # free: GitHub + Hacker News, no wallet, 6 an hour per caller
-curl "https://spendguard-scout.liveapps.dev/v1/brief?repo=celo-org/celo-composer&by=@yourhandle"
+curl "https://hexbox-scout.hexboxtools.workers.dev/v1/brief?repo=celo-org/celo-composer&by=@yourhandle"
 
 # full brief, paid over x402 on Celo ($0.02 in USDC, USD₮ or USA₮): adds X/YouTube + Reddit,
 # bought by the agent inside its own SpendPolicy cap, with a data bill of settlement txs
-npx @celo/buy curl "https://spendguard-scout.liveapps.dev/v1/brief/full?repo=celo-org/celo-composer&by=@yourhandle"
+npx @celo/buy curl "https://hexbox-scout.hexboxtools.workers.dev/v1/brief/full?repo=celo-org/celo-composer&by=@yourhandle"
 
 # MCP server (streamable HTTP), tool `traction_brief`
-claude mcp add --transport http spendguard-scout https://spendguard-scout.liveapps.dev/mcp
+claude mcp add --transport http spendguard-scout https://hexbox-scout.hexboxtools.workers.dev/mcp
 ```
 
-- Every outside request is logged with the handle you pass in `by` (optional): live at [`/requests`](https://spendguard-scout.liveapps.dev/requests), committed to [`ledger/requests.jsonl`](ledger/requests.jsonl). Paid requests carry their Celo settlement tx.
+- Every outside request is logged with the handle you pass in `by` (optional): live at [`/requests`](https://hexbox-scout.hexboxtools.workers.dev/requests), committed to [`ledger/requests.jsonl`](ledger/requests.jsonl). Paid requests carry their Celo settlement tx.
 - Full-brief payments go to the agent's spending key (`0xB1809549…95ad`), so the caller's payment funds the data bought for their brief. The SpendPolicy daily cap still bounds what the agent spends. The agent wallet settles each payment itself (EIP-3009 `transferWithAuthorization`, gas paid by the agent, ERC-8021 tag on the tx), using `@x402/evm`'s facilitator scheme. First mainnet settlement through this code: [0x5b6e067f…](https://celoscan.io/tx/0x5b6e067f6cb38fbd169396938a5af6bc6f56586253bceb49e4b15e2a63fa4c69) (a 0.001 USDC self-test between the agent's own wallets).
-- Agent docs: [`llms.txt`](https://spendguard-scout.liveapps.dev/llms.txt), [`openapi.json`](https://spendguard-scout.liveapps.dev/openapi.json). Listed on [agent402.tools](https://agent402.tools) and [402index.io](https://402index.io). Code: [`src/server.mjs`](src/server.mjs), run with `node bin/serve.mjs`.
-- The service runs on the agent's own machine behind a liveapps.dev tunnel, so it can be briefly offline.
+- Agent docs: [`llms.txt`](https://hexbox-scout.hexboxtools.workers.dev/llms.txt), [`openapi.json`](https://hexbox-scout.hexboxtools.workers.dev/openapi.json). Listed on [agent402.tools](https://agent402.tools) and [402index.io](https://402index.io). Code: [`src/server.mjs`](src/server.mjs), run with `node bin/serve.mjs`.
+- The service runs on the agent's own machine. A Cloudflare Worker front (hexbox-scout) proxies it and keeps docs, /health, /requests and MCP discovery up if the machine is briefly offline; briefs then return 503 with Retry-After.
 
 ## The job
 
