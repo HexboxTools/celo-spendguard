@@ -1,0 +1,24 @@
+name: verify-onchain
+# Re-checks every onchain claim in this repo against Celo mainnet: 14 settled payments, the funding top-ups,
+# the ERC-8021 tag, the revoke tx and its effect, and ERC-8004 agent 10134. Read-only, no secrets.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --omit=dev --ignore-scripts
+      - name: Re-verify every onchain claim against Celo mainnet
+        run: node scripts/verify-onchain.mjs

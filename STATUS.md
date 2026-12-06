@@ -10,7 +10,7 @@ Live page: https://hexboxtools.github.io/celo-spendguard/ (generated from this r
 | Altana session (mainnet) | **revoked 6 Dec 2026**, 8:32 AM ET: [0x2666a293…](https://celoscan.io/tx/0x2666a29304a613974eb8c91dc9119ee00aa50603b751020efe1b2d6d86e1e533). Relay fee 0.003414 USDC (less than the 0.007395 quote). `getKeys()` now returns no session keys. Before the revoke: $0.05/day caps on USD₮ and USDC; may call `USDC.transfer`, the USD₮ contract and Altana's relay entry point (`0xaf14…`); expiry was Dec 9, 2026. Funded the x402 spending key ([top-up 0xb460d2bd…](https://celoscan.io/tx/0xb460d2bd872edc4d19c1f85e63adc174564439cabe66ac01141b0b8d3f1c0227)) |
 | Mainnet paid x402 calls | **14 settled ($0.070)** across 8 briefs (4 paid from the Altana session key's top-up), 1 refused at the daily cap, 15 unsettled attempts at $0 (6 Altana ERC-1271 rejections, 9 provider errors) |
 | Payment rail | Altana session key → `USDC.transfer` (onchain cap) → spending key `0xB1809549…95ad` → x402 (buy's facilitator rejects ERC-1271 signatures, so the session key funds the payer instead of signing each payment) |
-| Tests | 14 passing (`npm test`) |
+| Tests | 20 root (`npm test`) + 10 Worker (`npm --prefix worker test`), run on every push by the `tests` workflow; `verify-onchain` re-checks the chain every push and every six hours |
 
 ## Mainnet run (Nov 25, 2026)
 

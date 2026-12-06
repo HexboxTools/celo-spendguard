@@ -121,7 +121,7 @@ ul{padding-left:20px}li{margin:4px 0}
   <a class="badge" href="${SCAN}/address/${reg.owner}">Celo mainnet · ${reg.owner.slice(0, 8)}…${reg.owner.slice(-4)}</a>
   <span class="badge">Altana smart agentic wallet</span><span class="badge">x402 · USDC / USD₮</span><span class="badge">ERC-8021 tag celo_73a54a0daad9</span>
  </div>
- <div class="cta"><a class="btn" href="#try">Try it now</a><a class="btn o" href="#proof">See the onchain proof</a><a class="btn o" href="#demo">Watch the demo</a><a class="btn o" href="${REPO}">Source on GitHub</a></div>
+ <div class="cta"><a class="btn" href="#try">Try it now</a><a class="btn o" href="#judges">For judges</a><a class="btn o" href="#proof">See the onchain proof</a><a class="btn o" href="#demo">Watch the demo</a><a class="btn o" href="${REPO}">Source on GitHub</a></div>
 </div></header>
 
 <div class="wrap"><div class="stats">
@@ -134,6 +134,54 @@ ul{padding-left:20px}li{margin:4px 0}
 </div></div>
 
 <main class="wrap">
+<section id="judges"><h2>For judges: where to look, one click each</h2>
+<p><a href="${REPO}/actions/workflows/verify-onchain.yml"><img src="${REPO}/actions/workflows/verify-onchain.yml/badge.svg" alt="verify-onchain status" style="vertical-align:middle"></a> <a href="${REPO}/actions/workflows/tests.yml"><img src="${REPO}/actions/workflows/tests.yml/badge.svg" alt="tests status" style="vertical-align:middle"></a> The first badge is a real check: it re-reads Celo mainnet on every push and every six hours and fails if any onchain claim on this page stops being true (<a href="${REPO}/blob/main/scripts/verify-onchain.mjs"><code>scripts/verify-onchain.mjs</code></a>, 37 checks).</p>
+<h3>Altana Smart Agentic Wallets track (25% each)</h3>
+<table>
+<tr><th>Criterion</th><th>Evidence</th></tr>
+<tr><td><b>Quality of execution</b></td><td>Altana smart wallet <a href="${SCAN}/address/${reg.owner}"><code>${reg.owner.slice(0, 8)}…${reg.owner.slice(-4)}</code></a> with a session key: grant <a href="${SCAN}/tx/0xaf680c1b453efad02812cd9ed8abdc143b7879ba68813bbf46d80217b43593cd"><code>0xaf680c1b…</code></a> (cap, allowlist, expiry onchain), <b>revoke <a href="${SCAN}/tx/0x2666a29304a613974eb8c91dc9119ee00aa50603b751020efe1b2d6d86e1e533"><code>0x2666a293…</code></a></b> (block 84663194, 6 Dec 2026), and a <a href="${REPO}/actions/workflows/verify-onchain.yml">CI job</a> that re-reads the chain around the revoke: one key with two $0.05/day caps at block 84663193, none now. Tests: 20 root + 10 Worker (<a href="${REPO}/actions/workflows/tests.yml">workflow</a>). Live Worker: <a href="https://hexbox-scout.hexboxtools.workers.dev/health"><code>/health</code></a>. What we did not do: the session key funds the x402 spending key instead of signing each payment, because the facilitator rejects ERC-1271 signatures (<a href="${REPO}#what-we-learned-about-paying-x402-from-a-smart-account">why</a>).</td></tr>
+<tr><td><b>Clear value proposition</b></td><td>One question, <i>is anyone actually using this project?</i>, answered with a score and a link (<a href="${REPO}#the-job">the job</a>). Free tier: <a href="https://hexbox-scout.hexboxtools.workers.dev/v1/brief?repo=celo-org/celo-composer"><code>/v1/brief</code></a>. Paid tier: <a href="https://hexbox-scout.hexboxtools.workers.dev/v1/brief/full?repo=celo-org/celo-composer"><code>/v1/brief/full</code></a> answers with an x402 quote ($0.02). Agent docs: <a href="https://hexbox-scout.hexboxtools.workers.dev/llms.txt">llms.txt</a>, <a href="https://hexbox-scout.hexboxtools.workers.dev/openapi.json">openapi.json</a>.</td></tr>
+<tr><td><b>Initial traction with tagged onchain activity</b></td><td><b>${paid.length} settled x402 payments, $${usd(total)}</b>, each re-checked against its Celo receipt by CI: <a href="${REPO}/blob/main/ledger/celo.jsonl"><code>ledger/celo.jsonl</code></a>, table <a href="#proof">below</a>. Tag <code>celo_73a54a0daad9</code> (ERC-8021) in calldata on the <a href="${SCAN}/tx/${reg.tx}">ERC-8004 registration</a>, the <a href="${SCAN}/tx/0xa6828f284c18c6f8a679e0396e8f915b3cbaaf469d2e7c3b222c09d16e240824">owner top-up</a>, the <a href="${SCAN}/tx/${topups[0]?.tx}">session-key top-up</a> and three more (<a href="${REPO}#mainnet-run-nov-25-2026">list</a>). <b>Not claimed:</b> no outside caller has paid for a brief yet. The public log is <a href="https://hexbox-scout.hexboxtools.workers.dev/requests"><code>/requests</code></a>.</td></tr>
+<tr><td><b>Named user with a real job done</b></td><td>Operator and refunds contact: Sam, Hexbox Tools. The job (a traction brief) was done ${briefs.length} times in the mainnet run, each brief ending in a bill that links every paid call to its Celoscan receipt (<a href="${REPO}/tree/main/reports"><code>reports/</code></a>). <b>We have no outside user to name yet and say so.</b> The log of outside requests is public and unedited.</td></tr>
+</table>
+<h3>Self Agent ID track: Verified Agent Payments</h3>
+<table>
+<tr><th>Criterion</th><th>Evidence</th></tr>
+<tr><td><b>Integration (30%)</b></td><td>TODO (filled in once the Self Agent ID gate is live): link to the Worker gate, its tests and the agent's Self registration.</td></tr>
+<tr><td><b>Innovation and value (30%)</b></td><td>TODO: what verified vs unverified callers get.</td></tr>
+<tr><td><b>Named user and real job (25%)</b></td><td>TODO: the human-backed agent behind the registration and the job it did.</td></tr>
+<tr><td><b>Real use (15%)</b></td><td>TODO: tagged mainnet calls from a verified agent and an unverified one, with Celoscan links.</td></tr>
+</table>
+</section>
+
+<section id="verify"><h2>Verify it yourself in 90 seconds</h2>
+<p>You need <code>curl</code> and <code>jq</code>. Nothing below pays anything or needs a wallet.</p>
+<div class="flow"><span class="k">U</span>=https://hexbox-scout.hexboxtools.workers.dev
+
+<span class="g"># 1. Is it up? (build id and version)</span>
+curl -s $U/health
+
+<span class="g"># 2. A free 402 challenge: an unpaid call to the paid route gets HTTP 402 and a quote. Nothing is charged.</span>
+curl -s -o /dev/null -w "%{http_code}\\n" "$U/v1/brief/full?repo=celo-org/celo-composer"        <span class="g"># 402</span>
+curl -s "$U/v1/brief/full?repo=celo-org/celo-composer" | jq '{x402Version, accepts: [.accepts[] | {network, amount, asset, payTo}]}'
+<span class="g">#   payTo must be 0xB18095490A9f775d22Ffd7ce7b833AaC510A95ad, the address the ledger paid from below</span>
+
+<span class="g"># 3. A receipt lookup: payment 1 of 14 from the ledger, read straight from a Celo node</span>
+<span class="g">#    (status 0x1, one USDC Transfer of 0x1388 = 5000 = $0.005). Public nodes can answer null for older txs: run it again or swap in https://forno.celo.org</span>
+TX=$(curl -s https://raw.githubusercontent.com/HexboxTools/celo-spendguard/main/ledger/celo.jsonl | jq -rs '[.[]|select(.kind=="paid")][0].tx')
+curl -s -X POST https://rpc.ankr.com/celo -H 'content-type: application/json' \\
+  -d '{"jsonrpc":"2.0","id":1,"method":"eth_getTransactionReceipt","params":["'$TX'"]}' \\
+  | jq '.result | {status, blockNumber, transfers: [.logs[] | select(.topics[0]=="0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef") | {token: .address, to: .topics[2], value: .data}]}'
+
+<span class="g"># 4. The revoke worked: getKeys() on the Altana wallet. At the latest block it is empty (258 hex characters); one block before the revoke it listed the session key (770).</span>
+for B in latest 0x50bdb99; do curl -s -X POST https://rpc.ankr.com/celo -H 'content-type: application/json' \\
+  -d '{"jsonrpc":"2.0","id":1,"method":"eth_call","params":[{"to":"0xC17733165C47f80E56b1c6eD61E8988296CA8f82","data":"0x2150c518"},"'$B'"]}' | jq '.result|length'; done
+
+<span class="g"># 5. All of it at once: every payment, both top-ups, the tag, the revoke, ERC-8004 #10134 (37 checks, about 5 seconds)</span>
+git clone ${REPO} &amp;&amp; cd celo-spendguard &amp;&amp; npm ci --omit=dev --ignore-scripts &amp;&amp; node scripts/verify-onchain.mjs</div>
+<p style="font-size:14px;color:var(--mut)">The same script is what the green badge above runs.</p>
+</section>
+
 <section id="try"><h2>Try it now: ask Scout for a brief</h2>
 <p>Scout is open for business. Anyone, a person or an agent, can ask for a traction brief on a GitHub project. Every outside request is logged publicly with the handle you give, and every paid one with its Celo settlement tx.</p>
 <div class="flow"><span class="g"># free: a 0-50 GitHub score and a link to the repo, no wallet (6 an hour per caller)</span>

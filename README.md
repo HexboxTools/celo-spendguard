@@ -2,6 +2,63 @@
 
 **An agent that pays for its own data on Celo, inside a spend cap its owner sets.**
 
+[![verify-onchain](https://github.com/HexboxTools/celo-spendguard/actions/workflows/verify-onchain.yml/badge.svg)](https://github.com/HexboxTools/celo-spendguard/actions/workflows/verify-onchain.yml) [![tests](https://github.com/HexboxTools/celo-spendguard/actions/workflows/tests.yml/badge.svg)](https://github.com/HexboxTools/celo-spendguard/actions/workflows/tests.yml)
+
+The first badge is a real check: it re-reads Celo mainnet on every push and every six hours and fails if any onchain claim in this README stops being true ([`scripts/verify-onchain.mjs`](scripts/verify-onchain.mjs), 37 checks).
+
+## For judges: where to look, one click each
+
+**Altana Smart Agentic Wallets track** (25% each)
+
+| Criterion | Evidence |
+|---|---|
+| **Quality of execution** | Altana smart wallet [`0xC1773316…8f82`](https://celoscan.io/address/0xC17733165C47f80E56b1c6eD61E8988296CA8f82) with a session key: grant [`0xaf680c1b…`](https://celoscan.io/tx/0xaf680c1b453efad02812cd9ed8abdc143b7879ba68813bbf46d80217b43593cd) (cap, allowlist, expiry onchain), **revoke [`0x2666a293…`](https://celoscan.io/tx/0x2666a29304a613974eb8c91dc9119ee00aa50603b751020efe1b2d6d86e1e533)** (block 84663194, 6 Dec 2026), and a [CI job](https://github.com/HexboxTools/celo-spendguard/actions/workflows/verify-onchain.yml) that re-reads the chain before/after the revoke: one key with two $0.05/day caps at block 84663193, none now. Tests: 20 root + 10 Worker ([`tests` workflow](https://github.com/HexboxTools/celo-spendguard/actions/workflows/tests.yml)). Live Worker: [`/health`](https://hexbox-scout.hexboxtools.workers.dev/health). The one thing we did not do: the session key funds the x402 spending key rather than signing each payment, because the facilitator rejects ERC-1271 signatures ([why](#what-we-learned-about-paying-x402-from-a-smart-account)). |
+| **Clear value proposition** | One question, *is anyone actually using this project?*, answered with a score and a link: [The job](#the-job). Free tier: `curl "https://hexbox-scout.hexboxtools.workers.dev/v1/brief?repo=celo-org/celo-composer"`. Paid tier: [`/v1/brief/full`](https://hexbox-scout.hexboxtools.workers.dev/v1/brief/full?repo=celo-org/celo-composer) returns an x402 quote ($0.02). Agent docs: [`llms.txt`](https://hexbox-scout.hexboxtools.workers.dev/llms.txt), [`openapi.json`](https://hexbox-scout.hexboxtools.workers.dev/openapi.json). |
+| **Initial traction with tagged onchain activity** | **14 settled x402 payments, $0.070**, every one re-checked against its Celo receipt by CI: [`ledger/celo.jsonl`](ledger/celo.jsonl), table on the [site](https://hexboxtools.github.io/celo-spendguard/#proof). Tag `celo_73a54a0daad9` (ERC-8021) in calldata on the [ERC-8004 registration](https://celoscan.io/tx/0xe47d71bb03cc18e736e43b0a3a5d9a31b750db81ec299da6c9205f631feb36e4), the [owner top-up](https://celoscan.io/tx/0xa6828f284c18c6f8a679e0396e8f915b3cbaaf469d2e7c3b222c09d16e240824), the [session-key top-up](https://celoscan.io/tx/0xb460d2bd872edc4d19c1f85e63adc174564439cabe66ac01141b0b8d3f1c0227) and three more (list: [Mainnet run](#mainnet-run-nov-25-2026)). **Not claimed:** no outside caller has paid for a brief yet. The public log is [`/requests`](https://hexbox-scout.hexboxtools.workers.dev/requests). |
+| **Named user with a real job done** | Operator and refunds contact: Sam, Hexbox Tools. The job (a traction brief) was done 8 times in the mainnet run, each brief ending in a bill that links every paid call to its Celoscan receipt: [`reports/`](reports/). **We have no outside user to name yet and say so.** The log of outside requests is public and unedited. |
+
+**Self Agent ID track: Verified Agent Payments**
+
+| Criterion | Evidence |
+|---|---|
+| **Integration (30%)** | TODO (filled in once the Self Agent ID gate is live): link to the Worker gate, its tests and the agent's Self registration. |
+| **Innovation and value (30%)** | TODO: what verified vs unverified callers get. |
+| **Named user and real job (25%)** | TODO: the human-backed agent behind the registration and the job it did. |
+| **Real use (15%)** | TODO: tagged mainnet calls from a verified agent and an unverified one, with Celoscan links. |
+
+## Verify it yourself in 90 seconds
+
+You need `curl` and `jq`. Nothing below pays anything or needs a wallet.
+
+```bash
+U=https://hexbox-scout.hexboxtools.workers.dev
+
+# 1. Is it up? (build id and version)
+curl -s $U/health
+
+# 2. A free 402 challenge: an unpaid call to the paid route gets HTTP 402 and a quote. Nothing is charged.
+curl -s -o /dev/null -w "%{http_code}\n" "$U/v1/brief/full?repo=celo-org/celo-composer"        # 402
+curl -s "$U/v1/brief/full?repo=celo-org/celo-composer" | jq '{x402Version, accepts: [.accepts[] | {network, amount, asset, payTo}]}'
+#   payTo must be 0xB18095490A9f775d22Ffd7ce7b833AaC510A95ad, the address the ledger paid from below
+
+# 3. A receipt lookup: payment 1 of 14 from the ledger, read straight from a Celo node (status 0x1, one USDC Transfer of 0x1388 = 5000 = $0.005)
+#    Public nodes can answer null for older txs; run it again or swap in https://forno.celo.org
+TX=$(curl -s https://raw.githubusercontent.com/HexboxTools/celo-spendguard/main/ledger/celo.jsonl | jq -rs '[.[]|select(.kind=="paid")][0].tx')
+curl -s -X POST https://rpc.ankr.com/celo -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"eth_getTransactionReceipt","params":["'$TX'"]}' \
+  | jq '.result | {status, blockNumber, transfers: [.logs[] | select(.topics[0]=="0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef") | {token: .address, to: .topics[2], value: .data}]}'
+
+# 4. The revoke worked: getKeys() on the Altana wallet. Right after the revoke block it is empty (258 hex characters); one block earlier it listed the session key (770).
+for B in latest 0x50bdb99; do curl -s -X POST https://rpc.ankr.com/celo -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"eth_call","params":[{"to":"0xC17733165C47f80E56b1c6eD61E8988296CA8f82","data":"0x2150c518"},"'$B'"]}' | jq '.result|length'; done
+
+# 5. All of it at once: every payment, both top-ups, the tag, the revoke, ERC-8004 #10134 (37 checks, about 5 seconds)
+git clone https://github.com/HexboxTools/celo-spendguard && cd celo-spendguard && npm ci --omit=dev --ignore-scripts && node scripts/verify-onchain.mjs
+```
+
+The same script is what the green badge above runs.
+
+
 Built by [Hexbox Tools](https://github.com/HexboxTools) for Celo's *Agents Open for Business* hackathon (Nov–Dec 2026). All code written from 20 Nov 2026.
 
 **Live page:** https://hexboxtools.github.io/celo-spendguard/ · **Demo video (MP4):** https://hexboxtools.github.io/celo-spendguard/demo.mp4 · ERC-8004 agent **#10134** on Celo mainnet · 14 settled x402 payments, 1 refused at the cap · the Altana session key funded and capped the agent's spending key from Nov 25, 6:20 PM ET until it was **revoked on 6 Dec 2026** (tx below).
