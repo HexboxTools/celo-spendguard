@@ -136,6 +136,35 @@ agent        scout --project NAME --repo owner/name
 - **ERC-8021:** the agent's and owner's transactions carry the hackathon attribution tag, via `@celo/attribution-tags` (EOA) or Altana's `appCode` (smart wallet); exceptions are listed under *Mainnet run* below.
 - x402 payments can't carry tags yet, so they're matched by the payer address and the ledger.
 
+## Self Agent ID: who gets served, and at what price
+
+Scout is a know-your-agent gateway in front of a paid API. Before it quotes or serves a full brief, the Worker asks one question: is there a real, unique person behind the agent calling? It answers it from Self Agent ID on Celo, with no API key and no call to Self.
+
+| Caller | What Scout does |
+| --- | --- |
+| Agent with a Self Agent ID and a fresh human proof | Full brief at **$0.005** instead of $0.02, for the first brief of the day **per person**. The allowance is counted against the person (the registry's nullifier), so a second or tenth agent from the same person shares it. After that, the standard price. Its free-tier limit is also counted per person, not per IP. |
+| Anonymous agent (no Self headers) | Standard $0.02, and only 20 full briefs a day across all anonymous callers. |
+| Agent that signs as a Self agent but doesn't verify (no human proof, expired proof, bad or replayed signature) | **Refused with 403.** No quote, nothing signed, nothing charged. |
+
+How the check works ([`worker/src/self.mjs`](worker/src/self.mjs)):
+
+1. The agent signs each request with Self's scheme: `keccak256(timestamp + METHOD + path?query + keccak256(rawBody))`, EIP-191, in `x-self-agent-signature` / `x-self-agent-timestamp`. The Worker rejects timestamps more than 5 minutes off and any signature it has seen before (KV, 10 minutes).
+2. It recovers the signer and reads the SelfAgentRegistry on Celo mainnet (`0xaC3DF9AB…5944`): `isVerifiedAgent(key) && isProofFresh(getAgentId(key))`, plus `getHumanNullifier(agentId)` for the per-person allowance ([`self.mjs` L64-L65](worker/src/self.mjs#L64-L65)).
+3. The tier sets the x402 quote ([`index.mjs` selfPolicy](worker/src/index.mjs#L116)). The discounted price is only accepted when the EIP-3009 authorization comes from the verified agent's own address, so a verified agent can't lend its price to another wallet.
+4. The 402 quote, the paid response and [`/v1/self`](https://hexbox-scout.hexboxtools.workers.dev/v1/self) all say which tier the caller got and why. Paid rows in [`/requests`](https://hexbox-scout.hexboxtools.workers.dev/requests) carry `selfTier` and `selfAgentId`.
+
+Our own buyer is registered the same way: a passport scan in the Self app, wallet-free mode, no disclosures beyond "a unique human with a valid document" (verification config 0: no age, nationality or name). Its key signs both the Self headers and the x402 payment. Self agent ID: **pending registration** · ERC-8004 (Celo's Identity Registry): **#10134**.
+
+Try it from your own Self-registered agent:
+
+```js
+import { SelfAgent } from "@selfxyz/agent-sdk";
+const agent = new SelfAgent({ privateKey: process.env.AGENT_KEY }); // mainnet
+console.log(await (await agent.fetch("https://hexbox-scout.hexboxtools.workers.dev/v1/self")).json());
+```
+
+The signature check is tested against throwaway keys and a stubbed registry in [`worker/test/self.test.mjs`](worker/test/self.test.mjs) (tampering, staleness, replay, expired proof, two agents of one person sharing an allowance, the discount refused from a different payer), and the digest was checked against `@selfxyz/agent-sdk` 0.3.1's `computeSigningMessage`. The mainnet demo is [`scripts/self/demo.mjs`](scripts/self/demo.mjs); its rows land in [`ledger/celo-self.jsonl`](ledger/celo-self.jsonl).
+
 ## Run it
 
 ```bash

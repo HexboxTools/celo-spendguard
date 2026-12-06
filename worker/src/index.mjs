@@ -110,6 +110,7 @@ async function handleFree(req, env, q, self, via = "http") {
 const today = () => new Date().toISOString().slice(0, 10);
 async function kvNum(env, k) { try { return Number((await env.KV?.get(k)) || 0); } catch { return 0; } }
 async function kvInc(env, k) { try { if (env.KV) await env.KV.put(k, String((await kvNum(env, k)) + 1), { expirationTtl: 2 * 86400 }); } catch {} }
+const firstN = (env) => (Number(env.VERIFIED_PER_DAY) === 1 ? "first full brief" : `first ${env.VERIFIED_PER_DAY} full briefs`);
 const humanKey = (h) => `vh:${h}:${today()}`;
 const ANON_KEY = () => `anon:${today()}`;
 export async function selfPolicy(req, rawBody, env, opts) {
@@ -125,7 +126,7 @@ export async function selfPolicy(req, rawBody, env, opts) {
   const discounted = used < cap;
   return { tier: discounted ? "verified" : "verified-over-allowance", allowed: true, price: discounted ? String(env.VERIFIED_PRICE) : String(env.PRICE), agentId: id.agentId, address: id.address, human: id.human, usedToday: used, cap };
 }
-const policyView = (pol, env) => ({ tier: pol.tier, agentId: pol.agentId, agent: pol.address, price: pol.price ? (Number(pol.price) / 1e6).toFixed(3) + " USD" : undefined, usedToday: pol.usedToday, allowance: pol.cap, reason: pol.why, registry: `celo:${SELF_REGISTRY}`, rules: `Self-verified agents: ${(Number(env.VERIFIED_PRICE) / 1e6).toFixed(3)} USD for the first ${env.VERIFIED_PER_DAY} full briefs per person per day (shared by all of that person's agents), then ${(Number(env.PRICE) / 1e6).toFixed(2)}. Anonymous agents: ${(Number(env.PRICE) / 1e6).toFixed(2)}, ${env.ANON_PER_DAY} a day in total. Agents that sign as Self agents but are not verified onchain are refused.` });
+const policyView = (pol, env) => ({ tier: pol.tier, agentId: pol.agentId, agent: pol.address, price: pol.price ? (Number(pol.price) / 1e6).toFixed(3) + " USD" : undefined, usedToday: pol.usedToday, allowance: pol.cap, reason: pol.why, registry: `celo:${SELF_REGISTRY}`, rules: `Self-verified agents: ${(Number(env.VERIFIED_PRICE) / 1e6).toFixed(3)} USD for the ${firstN(env)} per person per day (shared by all of that person's agents), then ${(Number(env.PRICE) / 1e6).toFixed(2)}. Anonymous agents: ${(Number(env.PRICE) / 1e6).toFixed(2)}, ${env.ANON_PER_DAY} a day in total. Agents that sign as Self agents but are not verified onchain are refused.` });
 const turnAway = (pol, env) => send({ error: pol.why, self: policyView(pol, env), howToVerify: "https://docs.self.xyz/docs/agent-id/quickstart/" }, pol.status || 403, { "X-Self-Agent-Tier": pol.tier, ...(pol.status === 503 ? { "retry-after": "60" } : {}) });
 
 async function handleFull(req, env0, q, url, self, rawBody = "") {
@@ -202,7 +203,7 @@ function info(self, env) {
     try: { free: `curl "${self}/v1/brief?repo=celo-org/celo-composer&by=@yourhandle"`, full_x402: `npx @celo/buy curl "${self}/v1/brief/full?repo=celo-org/celo-composer&by=@yourhandle"`, mcp: `${self}/mcp` },
     endpoints: { free: `${self}/v1/brief?repo=owner/name[&project=Name][&address=0x…][&by=@handle][&format=json]`, full: `${self}/v1/brief/full?repo=owner/name (x402, ${price} USD in USDC/USDT/USA₮ on Celo)`, mcp: `${self}/mcp`, requests: `${self}/requests`, openapi: `${self}/openapi.json`, llms: `${self}/llms.txt`, terms: `${SITE}terms.html` },
     limits: `free: ${env.FREE_PER_HOUR} an hour per caller (per person for Self-verified agents); full: one payment per brief, priced by Self Agent ID (see selfAgentId)`,
-    selfAgentId: { check: `${self}/v1/self`, registry: `celo:${SELF_REGISTRY}`, verified: `${(Number(env.VERIFIED_PRICE) / 1e6).toFixed(3)} USD for the first ${env.VERIFIED_PER_DAY} full briefs per person per day, shared by all of that person's agents, then ${(Number(env.PRICE) / 1e6).toFixed(2)} USD`, anonymous: `${(Number(env.PRICE) / 1e6).toFixed(2)} USD, ${env.ANON_PER_DAY} full briefs a day across all anonymous callers`, unverified: "agents that send Self Agent ID headers but are not verified onchain (no human proof, expired proof, bad or replayed signature) are refused with 403", how: "sign each request with @selfxyz/agent-sdk (SelfAgent.fetch); the Worker recovers the signer and reads the Self registry on Celo before quoting or serving" },
+    selfAgentId: { check: `${self}/v1/self`, registry: `celo:${SELF_REGISTRY}`, verified: `${(Number(env.VERIFIED_PRICE) / 1e6).toFixed(3)} USD for the ${firstN(env)} per person per day, shared by all of that person's agents, then ${(Number(env.PRICE) / 1e6).toFixed(2)} USD`, anonymous: `${(Number(env.PRICE) / 1e6).toFixed(2)} USD, ${env.ANON_PER_DAY} full briefs a day across all anonymous callers`, unverified: "agents that send Self Agent ID headers but are not verified onchain (no human proof, expired proof, bad or replayed signature) are refused with 403", how: "sign each request with @selfxyz/agent-sdk (SelfAgent.fetch); the Worker recovers the signer and reads the Self registry on Celo before quoting or serving" },
     repo: REPO_URL, site: SITE, erc8004: { chain: "celo", agentId: 10134 },
   };
 }
