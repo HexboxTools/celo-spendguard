@@ -242,7 +242,7 @@ node scripts/status.mjs ${reg.owner}   <span class="g"># balances, ERC-8004 iden
 </section>
 </main>
 <footer><div class="wrap">
-Spendguard Scout is a project by <b>Hexbox Tools</b>. Contact: X <a href="https://x.com/hexbox_hq">@hexbox_hq</a> · Telegram <a href="https://t.me/Hex_box">@Hex_box</a> · <a href="mailto:hexbox@mail.grokbot.com">hexbox@mail.grokbot.com</a> · <a href="${REPO}">GitHub</a> · MIT licensed.<br>
+Spendguard Scout is a project by <b>Hexbox Tools</b>. Run by Sam at Hexbox Tools. Sam reads <a href="mailto:hexbox@mail.grokbot.com">hexbox@mail.grokbot.com</a> daily and sends refunds from the listed wallet within 48 hours. Contact: X <a href="https://x.com/hexbox_hq">@hexbox_hq</a> · Telegram <a href="https://t.me/Hex_box">@Hex_box</a> · <a href="mailto:hexbox@mail.grokbot.com">hexbox@mail.grokbot.com</a> · <a href="${REPO}">GitHub</a> · MIT licensed.<br>
 This page is generated from the repo by <code>scripts/build-site.mjs</code>; last built ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC.
 </div></footer>
 </body></html>
