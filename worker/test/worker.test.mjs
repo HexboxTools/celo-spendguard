@@ -73,10 +73,24 @@ test("free brief: markdown, json, rate limit, bad input, upstream rate limit", a
 });
 
 test("our own test calls (x-hexbox-self) stay out of the public log", async () => {
-  const env = { KV: mkKV() };
-  await worker.fetch(new Request("https://scout.example/v1/brief?repo=o/r", { headers: { "x-hexbox-self": "1" } }), env, {});
+  const env = { KV: mkKV(), SELF_TOKEN: "s3cret" };
+  await worker.fetch(new Request("https://scout.example/v1/brief?repo=o/r", { headers: { "x-hexbox-self": "s3cret" } }), env, {});
+  // the header alone (without the Worker's secret) does nothing: it is public in the source
+  await worker.fetch(new Request("https://scout.example/v1/brief?repo=o/r2", { headers: { "x-hexbox-self": "1", "cf-connecting-ip": "8.8.8.8" } }), env, {});
   const rows = (await (await worker.fetch(new Request("https://scout.example/requests"), env, {})).json()).requests;
-  assert.equal(rows.length, 0);
+  assert.equal(rows.length, 1);
+  assert.match(rows[0].repo, /o\/r2$/);
+});
+
+test("the 402 quote describes what is sold (score and links), not a copy of GitHub or HN data", async () => {
+  const r = await call("/v1/brief/full?repo=o/r");
+  const pr = JSON.parse(Buffer.from(r.headers.get("payment-required"), "base64").toString());
+  assert.match(pr.resource.description, /score/i);
+  assert.doesNotMatch(pr.resource.description, /stats|contributors|releases|mentions/i);
+});
+
+test("health reports a build id", async () => {
+  assert.ok((await (await call("/health")).json()).build);
 });
 
 test("MCP: initialize, tools/list, tools/call, GET is 405", async () => {

@@ -7,7 +7,7 @@ Live page: https://hexboxtools.github.io/celo-spendguard/ (generated from this r
 | Agent wallet (Celo mainnet) | `0xC17733165C47f80E56b1c6eD61E8988296CA8f82` |
 | ERC-8004 identity | **agentId 10134**, [tx 0xe47d71bb…](https://celoscan.io/tx/0xe47d71bb03cc18e736e43b0a3a5d9a31b750db81ec299da6c9205f631feb36e4) |
 | Attribution tag (ERC-8021) | `celo_73a54a0daad9` suffix on the ERC-8004 registration, the two USDC session-key txs, the owner top-up, the `USDC.transfer` permission and the session-key top-up (not on the 7702 delegation, the relayed Altana grant or the Uniswap float swaps) |
-| Altana session (mainnet) | live: $0.05/day caps on USD₮ and USDC; may call `USDC.transfer` and the USD₮ contract; expires Dec 9, 2026. **Funds the x402 spending key** ([top-up 0xb460d2bd…](https://celoscan.io/tx/0xb460d2bd872edc4d19c1f85e63adc174564439cabe66ac01141b0b8d3f1c0227)) |
+| Altana session (mainnet) | live: $0.05/day caps on USD₮ and USDC; may call `USDC.transfer`, the USD₮ contract and Altana's relay entry point (`0xaf14…`); expires Dec 9, 2026. **Funds the x402 spending key** ([top-up 0xb460d2bd…](https://celoscan.io/tx/0xb460d2bd872edc4d19c1f85e63adc174564439cabe66ac01141b0b8d3f1c0227)) |
 | Mainnet paid x402 calls | **14 settled ($0.070)** across 8 briefs (4 paid from the Altana session key's top-up), 1 refused at the daily cap, 15 unsettled attempts at $0 (6 Altana ERC-1271 rejections, 9 provider errors) |
 | Payment rail | Altana session key → `USDC.transfer` (onchain cap) → spending key `0xB1809549…95ad` → x402 (buy's facilitator rejects ERC-1271 signatures, so the session key funds the payer instead of signing each payment) |
 | Tests | 14 passing (`npm test`) |

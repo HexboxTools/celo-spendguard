@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
+    "hash": "node build.mjs --hash",
     "test": "node --test test/worker.test.mjs"
   },
   "dependencies": {

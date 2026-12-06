@@ -34,7 +34,7 @@ ul{padding-left:20px}li{margin:4px 0}
 </style></head><body>
 <header><div class="wrap">
  <div class="top"><img src="logo.png" alt="Spendguard Scout logo"><div><div style="opacity:.8;font-size:14px">Hexbox Tools · Celo “Agents Open for Business”</div><h1>Spendguard Scout</h1></div></div>
- <p class="lead">An agent that pays for its own data on Celo, inside a spend cap its owner sets. It writes traction briefs, buys each paid search over <b>x402</b>, and shows the bill with onchain receipts. An <b>Altana session key</b> funds its spending key under an onchain daily cap.</p>
+ <p class="lead">An agent that pays for its own data on Celo, inside a spend cap its owner sets. It writes traction briefs. In the mainnet run below it bought each paid search over <b>x402</b> and showed the bill with onchain receipts, with an <b>Altana session key</b> funding its spending key under an onchain daily cap. The public service now sells the brief itself (a score and source links, $0.02 over x402); see Try it now.</p>
  <div class="badges">
   <a class="badge y" href="https://celoscan.io/tx/0xe47d71bb03cc18e736e43b0a3a5d9a31b750db81ec299da6c9205f631feb36e4">ERC-8004 agent #10134</a>
   <a class="badge" href="https://celoscan.io/address/0xC17733165C47f80E56b1c6eD61E8988296CA8f82">Celo mainnet · 0xC17733…8f82</a>
@@ -85,7 +85,7 @@ el.innerHTML='<table><tr><th>When (UTC)</th><th>Who</th><th>Project</th><th>Tier
 </div></section>
 
 <section id="how"><h2>How it works</h2>
-<div class="flow"><span class="k">owner</span>  grants an Altana session key: USDC.transfer only, $0.05/day cap, 14-day expiry (onchain)
+<div class="flow"><span class="k">owner</span>  grants an Altana session key: USDC.transfer and USD₮, $0.05/day cap, 14-day expiry (onchain)
 <span class="k">session key</span>  smart wallet ──USDC.transfer (≤ cap, incl. relay fee)──▶ x402 spending key        <span class="g"># scripts/altana-topup.mjs</span>
 <span class="k">agent</span>  scout --project NAME --repo owner/name
  ├─ <span class="g">free first</span>: GitHub (stars, commits/30d) + Hacker News (title-only, whole-word)
@@ -105,7 +105,7 @@ el.innerHTML='<table><tr><th>When (UTC)</th><th>Who</th><th>Project</th><th>Tier
  <ul>
   <li>Agent wallet <a href="https://celoscan.io/address/0xC17733165C47f80E56b1c6eD61E8988296CA8f82"><code>0xC1773316…</code></a> delegated to an Altana smart account (EIP-7702, same address)</li>
   <li>Daily cap <b>$0.05 USD₮</b> and <b>$0.05 USDC</b>, enforced by the account</li>
-  <li>May call: <b><code>USDC.transfer</code></b> (to top up the spending key) and the USD₮ contract; nothing else</li>
+  <li>May call: <b><code>USDC.transfer</code></b> (to top up the spending key) and the USD₮ contract, plus Altana's relay entry point (<code>0xaf14…</code>, which shows in the onchain allowlist); nothing else</li>
   <li>Every top-up and its relay fee count against today's onchain USDC cap (<code>node scripts/session-status.mjs</code> reads it live)</li>
   <li>Expires <b>09 Dec 2026</b> (14 days); revocable in one tx (<code>scripts/altana-revoke.mjs</code>)</li>
   <li>Session record: <a href="https://github.com/HexboxTools/celo-spendguard/blob/main/session.celo.json">session.celo.json</a></li>
@@ -196,6 +196,6 @@ node scripts/status.mjs 0xC17733165C47f80E56b1c6eD61E8988296CA8f82   <span class
 </main>
 <footer><div class="wrap">
 Spendguard Scout is a project by <b>Hexbox Tools</b>. Run by Sam at Hexbox Tools. Sam reads <a href="mailto:hexbox@mail.grokbot.com">hexbox@mail.grokbot.com</a> daily and sends refunds from the listed wallet within 48 hours. Contact: X <a href="https://x.com/hexbox_hq">@hexbox_hq</a> · Telegram <a href="https://t.me/Hex_box">@Hex_box</a> · <a href="mailto:hexbox@mail.grokbot.com">hexbox@mail.grokbot.com</a> · <a href="https://github.com/HexboxTools/celo-spendguard">GitHub</a> · MIT licensed.<br>
-This page is generated from the repo by <code>scripts/build-site.mjs</code>; last built 2026-12-06 13:15 UTC.
+This page is generated from the repo by <code>scripts/build-site.mjs</code>; last built 2026-12-06 13:26 UTC.
 </div></footer>
 </body></html>

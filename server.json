@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.HexboxTools/spendguard-scout",
   "title": "Spendguard Scout",
-  "description": "Is anyone using this project? Traction briefs: GitHub, Hacker News, Celo onchain counts.",
-  "version": "0.2.0",
+  "description": "Is anyone using this project? A traction score plus source links. Pay per brief over x402.",
+  "version": "0.3.0",
   "websiteUrl": "https://hexboxtools.github.io/celo-spendguard/",
   "repository": {
     "url": "https://github.com/HexboxTools/celo-spendguard",

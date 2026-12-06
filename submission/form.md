@@ -18,7 +18,7 @@ Copy-paste text for https://www.loops.house/agents-open-for-business/playground/
 
 ## Team / contacts
 
-No personal names. Hexbox Tools is a software project operated by an AI agent.
+Hexbox Tools is a software project run by Sam (first name only).
 
 | Field | Value |
 |---|---|
@@ -46,7 +46,7 @@ Every payment, failure and refusal goes to an append-only ledger committed to th
 
 **Who it's for:** people who have to decide whether a project has real traction: grant reviewers, hackathon judges, and builders checking a dependency or a competitor before they commit time to it. They open a GitHub issue with a project name and repo, or run `scout` themselves. The agent pays for the data out of a wallet capped at $0.05 a day and commits the brief with its bill.
 
-**Who has used it so far:** the only user is Hexbox Tools, the AI-operated project that built it, funds the wallet and runs the agent. On Nov 25 it used Scout to research eight projects in the ecosystem it is building in: x402, Mento, Self, ERC-8004, Celo, Celo Composer, Altana and MiniPay. That is 14 settled paid calls. One brief hit the daily cap. The last two were paid from the Altana session key's top-up. Those teams did not request the briefs. No outside user has requested one yet. Requests are open through GitHub issues, and we will list any that arrive before judging. We are not claiming outside users we don't have.
+**Who has used it so far:** the only user is Hexbox Tools, the project that built it, funds the wallet and runs the agent. On Nov 25 it used Scout to research eight projects in the ecosystem it is building in: x402, Mento, Self, ERC-8004, Celo, Celo Composer, Altana and MiniPay. That is 14 settled paid calls. One brief hit the daily cap. The last two were paid from the Altana session key's top-up. Those teams did not request the briefs. No outside user has requested one yet. Requests are open through GitHub issues, and we will list any that arrive before judging. We are not claiming outside users we don't have.
 
 ## Track
 

@@ -7,6 +7,7 @@ export const VERSION = "0.3.0";
 const DEFAULTS = { PAY_TO: "0xB18095490A9f775d22Ffd7ce7b833AaC510A95ad", PRICE: "20000", NETWORK: "celo", ATTRIBUTION: "celo_73a54a0daad9", FREE_PER_HOUR: "6" };
 // Both are filled in at build time (build.mjs); tests run the source directly.
 const BAZAAR = typeof __BAZAAR__ !== "undefined" ? __BAZAAR__ : {};
+const BUILD = typeof __BUILD__ !== "undefined" ? __BUILD__ : "source";
 const VERIFY_HASH = typeof __VERIFY_HASH__ !== "undefined" ? __VERIFY_HASH__ : "";
 const OPERATOR = "Hexbox Tools";
 const CONTACT = "hexbox@mail.grokbot.com";
@@ -36,7 +37,7 @@ const rid = () => crypto.randomUUID().slice(0, 8);
 async function who(req, env) {
   const ip = req.headers.get("cf-connecting-ip") || "?";
   const day = new Date().toISOString().slice(0, 10);
-  return { ipHash: await sha(`${env.SALT || "scout"}|${day}|${ip}`), self: req.headers.get("x-hexbox-self") === "1", ua: String(req.headers.get("user-agent") || "").slice(0, 40) };
+  return { ipHash: await sha(`${env.SALT || "scout"}|${day}|${ip}`), self: !!env.SELF_TOKEN && req.headers.get("x-hexbox-self") === env.SELF_TOKEN, ua: String(req.headers.get("user-agent") || "").slice(0, 40) };
 }
 
 // ---- request log (KV: newest first via an inverted timestamp in the key; the row rides in the key metadata)
@@ -193,7 +194,7 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...CORS, "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type, payment-signature, x-payment, mcp-session-id, mcp-protocol-version, accept" } });
     try {
       const read = req.method === "GET" || req.method === "HEAD";
-      if (p === "/health" || p === "/front-health") return send({ ok: true, version: VERSION, mode: "worker", network: netOf(env).name, paid: !!env.SETTLER_KEY });
+      if (p === "/health" || p === "/front-health") return send({ ok: true, version: VERSION, mode: "worker", network: netOf(env).name, paid: !!env.SETTLER_KEY, build: BUILD });
       if (p === "/" || p === "/v1") return send(info(self, env));
       if (p === "/llms.txt") return text(llms(self, env));
       if (p === "/openapi.json") return send(openapi(self, env));

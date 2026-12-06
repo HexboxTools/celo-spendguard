@@ -33,3 +33,7 @@ npm run build     # bundles src/ and the x402/viem code into worker.js
 Deploy `worker.js` as an ES module with a `KV` namespace binding and the secret `SETTLER_KEY` (a funded Celo key used only for settlement gas). Optional vars: `PAY_TO`, `PRICE` (atomic units, default 20000), `NETWORK` (`celo` or `celo-sepolia`), `FREE_PER_HOUR`.
 
 `../bin/serve.mjs` is the original Node origin. It also buys X and Reddit searches on buy under the SpendPolicy cap. The Worker route does not: the paid brief buys nothing from other sellers, and it returns our score plus source links, not a copy of GitHub or Hacker News data.
+
+## Is the deployed Worker this code?
+
+`GET /health` returns `build`, the first 12 hex of a sha256 over `src/*.mjs`. `npm run hash` in this directory prints the same value for your checkout. `./deploy.sh` (needs `CF_API_TOKEN`, `CF_ACCOUNT_ID`) builds and uploads it with `PRICE=20000` unless `EXTRA=PRICE=...` overrides. Settlement gas comes from a Worker secret; nothing secret is in this repo.

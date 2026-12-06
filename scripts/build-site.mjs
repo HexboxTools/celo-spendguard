@@ -114,7 +114,7 @@ ul{padding-left:20px}li{margin:4px 0}
 </style></head><body>
 <header><div class="wrap">
  <div class="top"><img src="logo.png" alt="Spendguard Scout logo"><div><div style="opacity:.8;font-size:14px">Hexbox Tools · Celo “Agents Open for Business”</div><h1>Spendguard Scout</h1></div></div>
- <p class="lead">An agent that pays for its own data on Celo, inside a spend cap its owner sets. It writes traction briefs, buys each paid search over <b>x402</b>, and shows the bill with onchain receipts. An <b>Altana session key</b> funds its spending key under an onchain daily cap.</p>
+ <p class="lead">An agent that pays for its own data on Celo, inside a spend cap its owner sets. It writes traction briefs. In the mainnet run below it bought each paid search over <b>x402</b> and showed the bill with onchain receipts, with an <b>Altana session key</b> funding its spending key under an onchain daily cap. The public service now sells the brief itself (a score and source links, $0.02 over x402); see Try it now.</p>
  <div class="badges">
   <a class="badge y" href="${SCAN}/tx/${reg.tx}">ERC-8004 agent #${reg.agentId}</a>
   <a class="badge" href="${SCAN}/address/${reg.owner}">Celo mainnet · ${reg.owner.slice(0, 8)}…${reg.owner.slice(-4)}</a>
@@ -165,7 +165,7 @@ el.innerHTML='<table><tr><th>When (UTC)</th><th>Who</th><th>Project</th><th>Tier
 </div></section>
 
 <section id="how"><h2>How it works</h2>
-<div class="flow"><span class="k">owner</span>  grants an Altana session key: USDC.transfer only, $0.05/day cap, 14-day expiry (onchain)
+<div class="flow"><span class="k">owner</span>  grants an Altana session key: USDC.transfer and USD₮, $0.05/day cap, 14-day expiry (onchain)
 <span class="k">session key</span>  smart wallet ──USDC.transfer (≤ cap, incl. relay fee)──▶ x402 spending key        <span class="g"># scripts/altana-topup.mjs</span>
 <span class="k">agent</span>  scout --project NAME --repo owner/name
  ├─ <span class="g">free first</span>: GitHub (stars, commits/30d) + Hacker News (title-only, whole-word)
@@ -185,7 +185,7 @@ el.innerHTML='<table><tr><th>When (UTC)</th><th>Who</th><th>Project</th><th>Tier
  <ul>
   <li>Agent wallet <a href="${SCAN}/address/${session.walletAddress}"><code>${session.walletAddress.slice(0, 10)}…</code></a> delegated to an Altana smart account (EIP-7702, same address)</li>
   <li>Daily cap <b>$0.05 USD₮</b> and <b>$0.05 USDC</b>, enforced by the account</li>
-  <li>May call: <b><code>USDC.transfer</code></b> (to top up the spending key) and the USD₮ contract; nothing else</li>
+  <li>May call: <b><code>USDC.transfer</code></b> (to top up the spending key) and the USD₮ contract, plus Altana's relay entry point (<code>0xaf14…</code>, which shows in the onchain allowlist); nothing else</li>
   <li>Every top-up and its relay fee count against today's onchain USDC cap (<code>node scripts/session-status.mjs</code> reads it live)</li>
   <li>Expires <b>${expiry.toUTCString().slice(5, 16)}</b> (14 days); revocable in one tx (<code>scripts/altana-revoke.mjs</code>)</li>
   <li>Session record: <a href="${REPO}/blob/main/session.celo.json">session.celo.json</a></li>

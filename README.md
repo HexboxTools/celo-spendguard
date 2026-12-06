@@ -48,7 +48,7 @@ An agent with a funded wallet is a liability unless something it cannot override
 
 | Layer | Enforced by | What it bounds |
 |---|---|---|
-| **Altana session key** | the smart account onchain (EIP-7702, same address) | $0.05/day spend caps on USDC and USD₮; may call `USDC.transfer` (and the USD₮ contract), nothing else; 14-day expiry; revocable in one tx (`scripts/altana-revoke.mjs`). The session key funds the x402 spending key (`scripts/altana-topup.mjs`), so every dollar the agent spends passed through this cap. `node scripts/session-status.mjs` reads it live. |
+| **Altana session key** | the smart account onchain (EIP-7702, same address) | $0.05/day spend caps on USDC and USD₮; may call `USDC.transfer`, the USD₮ contract and Altana's relay entry point (`0xaf14…`, visible in the onchain allowlist), nothing else; 14-day expiry; revocable in one tx (`scripts/altana-revoke.mjs`). The session key funds the x402 spending key (`scripts/altana-topup.mjs`), so every dollar the agent spends passed through this cap. `node scripts/session-status.mjs` reads it live. |
 | **SpendPolicy** (`src/policy.mjs`) | the agent process, before any signature | per-call cap, daily cap per UTC day, allowlisted payees (`payTo`), hosts, assets and network. Refusals are logged too. |
 | **Working balance** | the chain | the spending key holds what the session key sent it plus what callers paid for full briefs; the SpendPolicy daily cap applies to all of it. |
 
