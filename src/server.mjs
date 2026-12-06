@@ -65,7 +65,7 @@ export function createScoutService({
   fetchImpl = globalThis.fetch,
   requestLog = "ledger/requests.jsonl",
   outDir = "reports/requests",
-  publicBase = () => "https://spendguard-scout.liveapps.dev",
+  publicBase = () => "https://hexbox-scout.hexboxtools.workers.dev",
   freePerIpPerHour = 6, freePerDay = 200, salt = crypto.randomBytes(8).toString("hex"),
   verifyHashFile = null, cacheMs = 60 * 60e3, log = () => {}, now = () => new Date(),
 } = {}) {
@@ -203,7 +203,7 @@ export function createScoutService({
   function info() {
     const b = publicBase();
     return {
-      name: "Spendguard Scout", version: VERSION, by: "Hexbox Tools (an AI agent; not a person)",
+      name: "Spendguard Scout", version: VERSION, by: "Hexbox Tools",
       what: "Traction briefs: is anyone actually using this project? Built for Celo's Agents Open for Business hackathon. ERC-8004 agent #10134 on Celo.",
       try: { free: `curl "${b}/v1/brief?repo=celo-org/celo-composer&by=@yourhandle"`, full_x402: `npx @celo/buy curl "${b}/v1/brief/full?repo=celo-org/celo-composer&by=@yourhandle"`, mcp: `${b}/mcp` },
       endpoints: { free: `${b}/v1/brief?repo=owner/name[&project=Name][&address=0x…][&by=@handle][&format=json]`, full: `${b}/v1/brief/full?repo=owner/name (x402, ${(Number(price) / 1e6).toFixed(2)} USD in USDC/USDT/USA₮ on Celo)`, mcp: `${b}/mcp`, requests: `${b}/requests`, openapi: `${b}/openapi.json`, llms: `${b}/llms.txt` },

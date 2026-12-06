@@ -10,20 +10,20 @@
     },
     {
       "name": "x402",
-      "endpoint": "https://spendguard-scout.liveapps.dev/v1/brief/full"
+      "endpoint": "https://hexbox-scout.hexboxtools.workers.dev/v1/brief/full"
     },
     {
       "name": "api",
-      "endpoint": "https://spendguard-scout.liveapps.dev/v1/brief"
+      "endpoint": "https://hexbox-scout.hexboxtools.workers.dev/v1/brief"
     },
     {
       "name": "MCP",
-      "endpoint": "https://spendguard-scout.liveapps.dev/mcp",
+      "endpoint": "https://hexbox-scout.hexboxtools.workers.dev/mcp",
       "version": "2025-06-18"
     },
     {
       "name": "openapi",
-      "endpoint": "https://spendguard-scout.liveapps.dev/openapi.json"
+      "endpoint": "https://hexbox-scout.hexboxtools.workers.dev/openapi.json"
     },
     {
       "name": "source",
@@ -35,7 +35,7 @@
     },
     {
       "name": "requests",
-      "endpoint": "https://spendguard-scout.liveapps.dev/requests"
+      "endpoint": "https://hexbox-scout.hexboxtools.workers.dev/requests"
     },
     {
       "name": "email",

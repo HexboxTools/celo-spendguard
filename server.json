@@ -12,7 +12,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://spendguard-scout.liveapps.dev/mcp"
+      "url": "https://hexbox-scout.hexboxtools.workers.dev/mcp"
     }
   ]
 }

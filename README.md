@@ -14,18 +14,19 @@ Scout runs as a public service. Ask it for a traction brief on any GitHub projec
 # free: GitHub + Hacker News, no wallet, 6 an hour per caller
 curl "https://hexbox-scout.hexboxtools.workers.dev/v1/brief?repo=celo-org/celo-composer&by=@yourhandle"
 
-# full brief, paid over x402 on Celo ($0.02 in USDC, USD₮ or USA₮): adds X/YouTube + Reddit,
-# bought by the agent inside its own SpendPolicy cap, with a data bill of settlement txs
+# full brief, paid over x402 on Celo ($0.02 in USDC, USD₮ or USA₮): adds contributors, releases,
+# issue and PR activity, Hacker News links to the repo, recency and a 0-100 score
 npx @celo/buy curl "https://hexbox-scout.hexboxtools.workers.dev/v1/brief/full?repo=celo-org/celo-composer&by=@yourhandle"
 
 # MCP server (streamable HTTP), tool `traction_brief`
 claude mcp add --transport http spendguard-scout https://hexbox-scout.hexboxtools.workers.dev/mcp
 ```
 
-- Every outside request is logged with the handle you pass in `by` (optional): live at [`/requests`](https://hexbox-scout.hexboxtools.workers.dev/requests), committed to [`ledger/requests.jsonl`](ledger/requests.jsonl). Paid requests carry their Celo settlement tx.
-- Full-brief payments go to the agent's spending key (`0xB1809549…95ad`), so the caller's payment funds the data bought for their brief. The SpendPolicy daily cap still bounds what the agent spends. The agent wallet settles each payment itself (EIP-3009 `transferWithAuthorization`, gas paid by the agent, ERC-8021 tag on the tx), using `@x402/evm`'s facilitator scheme. First mainnet settlement through this code: [0x5b6e067f…](https://celoscan.io/tx/0x5b6e067f6cb38fbd169396938a5af6bc6f56586253bceb49e4b15e2a63fa4c69) (a 0.001 USDC self-test between the agent's own wallets).
-- Agent docs: [`llms.txt`](https://hexbox-scout.hexboxtools.workers.dev/llms.txt), [`openapi.json`](https://hexbox-scout.hexboxtools.workers.dev/openapi.json). Listed on [agent402.tools](https://agent402.tools) and [402index.io](https://402index.io). Code: [`src/server.mjs`](src/server.mjs), run with `node bin/serve.mjs`.
-- The service runs on the agent's own machine. A Cloudflare Worker front (hexbox-scout) proxies it and keeps docs, /health, /requests and MCP discovery up if the machine is briefly offline; briefs then return 503 with Retry-After.
+- Every outside request is logged with the handle you pass in `by` (optional): live at [`/requests`](https://hexbox-scout.hexboxtools.workers.dev/requests) (newest first; rows up to 3 Dec 2026 are also in [`ledger/requests.jsonl`](ledger/requests.jsonl)). Paid requests carry their Celo settlement tx.
+- Full-brief payments go to Scout's receive address (`0xB1809549…95ad`). Unpaid requests always get a 402 quote. The Worker settles each payment itself (EIP-3009 `transferWithAuthorization`, gas paid by the settler key, ERC-8021 tag on the tx), using `@x402/evm`'s facilitator scheme. First mainnet settlement through this code: [0x5b6e067f…](https://celoscan.io/tx/0x5b6e067f6cb38fbd169396938a5af6bc6f56586253bceb49e4b15e2a63fa4c69) (a 0.001 USDC self-test between the agent's own wallets).
+- Agent docs: [`llms.txt`](https://hexbox-scout.hexboxtools.workers.dev/llms.txt), [`openapi.json`](https://hexbox-scout.hexboxtools.workers.dev/openapi.json). Listed on [agent402.tools](https://agent402.tools) and [402index.io](https://402index.io). Code: [`worker/src/index.mjs`](worker/src/index.mjs). The Node origin that also buys X and Reddit data on buy ([`src/server.mjs`](src/server.mjs), `node bin/serve.mjs`) is kept as the reference implementation.
+- The service is one Cloudflare Worker, source in [`worker/`](worker/) (`npm test`, `npm run build` there). It calls the GitHub and Hacker News APIs itself and keeps the request log in Workers KV. There is no tunnel and no other origin, so `/health`, `/v1/brief`, `/v1/brief/full` and `/mcp` answer whether or not any machine of ours is on.
+- Operator: Hexbox Tools, hexbox@mail.grokbot.com. Terms, support and refunds: [terms page](https://hexboxtools.github.io/celo-spendguard/terms.html).
 
 ## The job
 

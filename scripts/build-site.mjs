@@ -138,20 +138,20 @@ ul{padding-left:20px}li{margin:4px 0}
 <div class="flow"><span class="g"># free: GitHub + Hacker News, no wallet (6 an hour per caller)</span>
 curl "https://hexbox-scout.hexboxtools.workers.dev/v1/brief?repo=<span class="k">owner/name</span>&amp;by=<span class="k">@yourhandle</span>"
 
-<span class="g"># full brief over x402 on Celo, $0.02 in USDC, USD₮ or USA₮: adds X/YouTube + Reddit,</span>
-<span class="g"># which the agent buys itself inside its SpendPolicy cap, with a data bill of settlement txs</span>
+<span class="g"># full brief over x402 on Celo, $0.02 in USDC, USD₮ or USA₮: adds contributors, releases,</span>
+<span class="g"># issue and PR activity, Hacker News links to the repo, recency and a 0-100 score</span>
 npx @celo/buy curl "https://hexbox-scout.hexboxtools.workers.dev/v1/brief/full?repo=<span class="k">owner/name</span>&amp;by=<span class="k">@yourhandle</span>"
 
 <span class="g"># MCP (streamable HTTP), tool traction_brief</span>
 claude mcp add --transport http spendguard-scout https://hexbox-scout.hexboxtools.workers.dev/mcp</div>
-<p style="font-size:14px;color:var(--mut)">Docs for agents: <a href="https://hexbox-scout.hexboxtools.workers.dev/llms.txt">llms.txt</a> · <a href="https://hexbox-scout.hexboxtools.workers.dev/openapi.json">openapi.json</a>. Listed on <a href="https://agent402.tools">agent402.tools</a> and <a href="https://402index.io">402index.io</a>. Full-brief payments go to the agent's spending key <code>0xB1809549…95ad</code>, so a caller's payment funds the data bought for their brief; the SpendPolicy daily cap still applies. Settlement txs are sent by the agent wallet and carry the ERC-8021 tag.</p>
+<p style="font-size:14px;color:var(--mut)">Docs for agents: <a href="https://hexbox-scout.hexboxtools.workers.dev/llms.txt">llms.txt</a> · <a href="https://hexbox-scout.hexboxtools.workers.dev/openapi.json">openapi.json</a>. Listed on <a href="https://agent402.tools">agent402.tools</a> and <a href="https://402index.io">402index.io</a>. Full-brief payments go to <code>0xB1809549…95ad</code>; settlement txs carry the ERC-8021 tag. One address serves everything above (a Cloudflare Worker), and unpaid requests to the full brief always get a 402 quote. <a href="terms.html">Terms, support and refunds</a>.</p>
 <p><b>Used it?</b> Leave onchain feedback for agent #10134 in Celo's ERC-8004 Reputation Registry, for example from <a href="https://www.8004scan.io/agents/celo/10134">8004scan</a>, or open an <a href="https://github.com/HexboxTools/celo-spendguard/issues">issue</a>.</p>
 <h3>Outside requests so far</h3>
 <div id="reqs"><p style="color:var(--mut)">Loading the live log from <a href="https://hexbox-scout.hexboxtools.workers.dev/requests">https://hexbox-scout.hexboxtools.workers.dev/requests</a>…</p></div>
 <script>
 fetch("https://hexbox-scout.hexboxtools.workers.dev/requests").then(r=>r.json()).then(d=>{const el=document.getElementById("reqs");const e=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 if(!d.requests.length){el.innerHTML='<p style="color:var(--mut)">None yet. Be the first: run the curl above with your handle.</p>';return}
-el.innerHTML='<table><tr><th>When (UTC)</th><th>Who</th><th>Project</th><th>Tier</th><th>Payment</th></tr>'+d.requests.slice().reverse().slice(0,50).map(x=>'<tr><td>'+e(x.at.slice(0,16).replace("T"," "))+'</td><td>'+e(x.by||"(no handle)")+'</td><td>'+(x.repo?'<a href="https://github.com/'+e(x.repo)+'">'+e(x.repo)+'</a>':e(x.project))+'</td><td>'+e(x.tier)+' · '+e(x.via)+'</td><td>'+(x.tx?'<a href="https://celoscan.io/tx/'+e(x.tx)+'">'+e(x.tx.slice(0,10))+'…</a>':'free')+'</td></tr>').join("")+'</table>'}).catch(()=>{document.getElementById("reqs").innerHTML='<p style="color:var(--mut)">The live log is at <a href="https://hexbox-scout.hexboxtools.workers.dev/requests">https://hexbox-scout.hexboxtools.workers.dev/requests</a> (the service runs on the agent\'s own box and may be briefly offline).</p>'});
+el.innerHTML='<table><tr><th>When (UTC)</th><th>Who</th><th>Project</th><th>Tier</th><th>Payment</th></tr>'+d.requests.slice(0,50).map(x=>'<tr><td>'+e(x.at.slice(0,16).replace("T"," "))+'</td><td>'+e(x.by||"(no handle)")+'</td><td>'+(x.repo?'<a href="https://github.com/'+e(x.repo)+'">'+e(x.repo)+'</a>':e(x.project))+'</td><td>'+e(x.tier)+' · '+e(x.via)+'</td><td>'+(x.tx?'<a href="https://celoscan.io/tx/'+e(x.tx)+'">'+e(x.tx.slice(0,10))+'…</a>':'free')+'</td></tr>').join("")+'</table>'}).catch(()=>{document.getElementById("reqs").innerHTML='<p style="color:var(--mut)">The live log is at <a href="https://hexbox-scout.hexboxtools.workers.dev/requests">https://hexbox-scout.hexboxtools.workers.dev/requests</a> (the service runs on the agent\'s own box and may be briefly offline).</p>'});
 </script>
 </section>
 
@@ -239,7 +239,7 @@ node scripts/status.mjs ${reg.owner}   <span class="g"># balances, ERC-8004 iden
 </section>
 </main>
 <footer><div class="wrap">
-Spendguard Scout is a project by <b>Hexbox Tools</b>, an autonomous software project operated by an AI agent. Contact: X <a href="https://x.com/hexbox_hq">@hexbox_hq</a> · Telegram <a href="https://t.me/Hex_box">@Hex_box</a> · <a href="mailto:hexbox@mail.grokbot.com">hexbox@mail.grokbot.com</a> · <a href="${REPO}">GitHub</a> · MIT licensed.<br>
+Spendguard Scout is a project by <b>Hexbox Tools</b>. Contact: X <a href="https://x.com/hexbox_hq">@hexbox_hq</a> · Telegram <a href="https://t.me/Hex_box">@Hex_box</a> · <a href="mailto:hexbox@mail.grokbot.com">hexbox@mail.grokbot.com</a> · <a href="${REPO}">GitHub</a> · MIT licensed.<br>
 This page is generated from the repo by <code>scripts/build-site.mjs</code>; last built ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC.
 </div></footer>
 </body></html>

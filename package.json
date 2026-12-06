@@ -12,6 +12,8 @@
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",
+    "build": "node scripts/build-site.mjs",
+    "check": "npm audit --omit=dev --audit-level=high && npm test && npm --prefix worker test",
     "scout": "node bin/scout.mjs",
     "status": "node scripts/status.mjs"
   },

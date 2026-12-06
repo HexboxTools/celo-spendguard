@@ -8,3 +8,5 @@ secrets/
 # local drafts, not for publishing
 submission/outreach-drafts.md
 submission/.targets-raw.tsv
+worker/node_modules/
+worker/worker.js

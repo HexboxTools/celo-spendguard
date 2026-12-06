@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Run Spendguard Scout as a public service (see src/server.mjs).
-// Env: PORT (8797), PUBLIC_BASE (https://spendguard-scout.liveapps.dev) or PUBLIC_BASE_FILE,
+// Env: PORT (8797), PUBLIC_BASE (https://hexbox-scout.hexboxtools.workers.dev) or PUBLIC_BASE_FILE,
 //      SPENDGUARD_NETWORK (celo), SPENDGUARD_KEY_FILE (spending key: pays buy for full briefs, receives full-brief payments),
 //      SETTLER_KEY_FILE (pays gas to settle callers' EIP-3009 authorizations; the agent wallet),
 //      SPENDGUARD_ATTRIBUTION_CODE (ERC-8021 tag on settlement txs), FULL_PRICE (atomic, default 20000 = $0.02), GITHUB_TOKEN.
@@ -17,7 +17,7 @@ import { createScoutService, listen } from "../src/server.mjs";
 
 const net = network();
 const log = (m) => console.error(`${new Date().toISOString()} ${m}`);
-const publicBase = () => (process.env.PUBLIC_BASE_FILE && fs.existsSync(process.env.PUBLIC_BASE_FILE) ? fs.readFileSync(process.env.PUBLIC_BASE_FILE, "utf8").trim() : process.env.PUBLIC_BASE || "https://spendguard-scout.liveapps.dev");
+const publicBase = () => (process.env.PUBLIC_BASE_FILE && fs.existsSync(process.env.PUBLIC_BASE_FILE) ? fs.readFileSync(process.env.PUBLIC_BASE_FILE, "utf8").trim() : process.env.PUBLIC_BASE || "https://hexbox-scout.hexboxtools.workers.dev");
 
 let facilitator = null, buildPaid = null, payTo = null;
 if (process.env.SPENDGUARD_KEY_FILE && process.env.SETTLER_KEY_FILE) {
