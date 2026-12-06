@@ -64,7 +64,7 @@ test("free brief: markdown, json, rate limit, bad input, upstream rate limit", a
   assert.equal(md.status, 200);
   assert.match(await md.text(), /Traction brief: r/);
   const js = await (await get("/v1/brief?repo=o/r&format=json")).json();
-  assert.equal(js.tier, "free"); assert.equal(js.report.score.max, 50); assert.equal(js.report.github.stars, 120);
+  assert.equal(js.tier, "free"); assert.equal(js.report.score.max, 50); assert.ok(js.report.score.total >= 0); assert.ok(js.report.sources.github); assert.equal(js.report.github, undefined); assert.equal(js.report.hackerNews, undefined);
   assert.equal((await get("/v1/brief?repo=o/r")).status, 429);
   assert.equal((await call("/v1/brief")).status, 400);
   const rows = (await (await worker.fetch(new Request("https://scout.example/requests"), env, {})).json()).requests;
@@ -100,7 +100,7 @@ test("paid flow: verified, settled, brief returned with the tx; replay refused",
   assert.equal(r.status, 200);
   assert.ok(r.headers.get("payment-response"));
   const j = await r.json();
-  assert.equal(j.tier, "full"); assert.equal(j.report.score.max, 100); assert.equal(j.report.github.contributors, 12);
+  assert.equal(j.tier, "full"); assert.equal(j.report.score.max, 100); assert.ok(j.report.sources.github); assert.equal(j.report.github, undefined); assert.equal(j.report.hackerNews, undefined); assert.match(j.markdown, /does not include a copy/);
   assert.match(j.markdown, /hexbox@mail\.grokbot\.com/);
   assert.equal((await run()).status, 402);
   const rows = (await (await worker.fetch(new Request("https://scout.example/requests"), env, {})).json()).requests;

@@ -1,6 +1,6 @@
 // Spendguard Scout, as a Cloudflare Worker. Everything is served from here: free briefs, the x402 paid
 // brief, MCP, docs and the public request log (Workers KV). No tunnel, no other origin.
-import { parseRepo, runBrief, toMarkdown } from "./sources.mjs";
+import { parseRepo, runBrief, toPublic, toMarkdown } from "./sources.mjs";
 import { requirements, matchOffer, facilitator, netOf, b64, unb64 } from "./pay.mjs";
 
 export const VERSION = "0.3.0";
@@ -72,11 +72,12 @@ async function takeFree(env, ipHash) {
   return true;
 }
 
-const markdownOf = (report, entry, inp, self, env) => toMarkdown(report) + (inp.defaultName ? `\n> Searched Hacker News for the repo name "${report.project}". If that is a common word, matches may be about something else: add &project=<distinct name> or &query=<terms>.\n` : "") + `\nRequest \`${entry.id}\` logged at ${self}/requests${entry.tier === "free" ? `\n\nFree brief = GitHub + Hacker News. The full brief (${(Number(env.PRICE) / 1e6).toFixed(2)} USD over x402 on Celo) adds contributors, releases, issue and PR activity, HN links to the repo, and a 0-100 score: \`npx @celo/buy curl "${self}/v1/brief/full?repo=${report.repo ? encodeURIComponent(String(report.repo).replace("https://github.com/", "")) : ""}"\`` : ""}\n`;
+const markdownOf = (report, entry, inp, self, env) => toMarkdown(report) + (inp.defaultName ? `\n> Searched Hacker News for the repo name "${report.project}". If that is a common word, matches may be about something else: add &project=<distinct name> or &query=<terms>.\n` : "") + `\nRequest \`${entry.id}\` logged at ${self}/requests${entry.tier === "free" ? `\n\nFree brief = a 0-50 score from public GitHub and Hacker News sources, plus links to those sources. The full brief (${(Number(env.PRICE) / 1e6).toFixed(2)} USD over x402 on Celo) is a 0-100 score that also includes community and recency: \`npx @celo/buy curl "${self}/v1/brief/full?repo=${report.repo ? encodeURIComponent(String(report.repo).replace("https://github.com/", "")) : ""}"\`` : ""}\n`;
 
 async function freeBrief(inp, ctx, env, via) {
-  const report = await runBrief({ project: inp.project, repo: inp.repo, query: inp.query, address: inp.address, full: false, kv: env.KV, rpc: netOf(env).rpc });
-  if (inp.repo && !report.github && !report.hackerNews) throw Object.assign(new Error("GitHub and Hacker News did not answer; retry in a minute"), { status: 502 });
+  const raw = await runBrief({ project: inp.project, repo: inp.repo, query: inp.query, address: inp.address, full: false, kv: env.KV, rpc: netOf(env).rpc });
+  if (inp.repo && !raw.github && !raw.hackerNews) throw Object.assign(new Error("GitHub and Hacker News did not answer; retry in a minute"), { status: 502 });
+  const report = toPublic(raw);
   const entry = await record(env, null, { id: rid(), tier: "free", via, project: inp.project, repo: inp.repo, by: inp.by, score: report.score.total, self: ctx.self || undefined, ipHash: ctx.ipHash, ua: ctx.ua });
   return { report, entry };
 }
@@ -113,8 +114,9 @@ async function handleFull(req, env, q, url, self) {
   const v = await fac.verify(payload, match).catch((e) => ({ isValid: false, invalidReason: String(e.message).slice(0, 120) }));
   if (!v?.isValid) return send({ ...pr, error: `payment invalid: ${v?.invalidReason || "unknown"}` }, 402, { "PAYMENT-REQUIRED": b64(pr) });
   // Build the brief first, so an upstream outage is found before any money moves.
-  const report = await runBrief({ project: inp.project, repo: inp.repo, query: inp.query, address: inp.address, full: true, kv: env.KV, rpc: netOf(env).rpc });
-  if (inp.repo && !report.github) return send({ error: "GitHub did not answer for this repo (rate limit or not found). Nothing was charged; retry in a minute.", detail: report.errors }, 429, { "retry-after": "60" });
+  const raw = await runBrief({ project: inp.project, repo: inp.repo, query: inp.query, address: inp.address, full: true, kv: env.KV, rpc: netOf(env).rpc });
+  if (inp.repo && !raw.github) return send({ error: "GitHub did not answer for this repo (rate limit or not found). Nothing was charged; retry in a minute.", detail: raw.errors }, 429, { "retry-after": "60" });
+  const report = toPublic(raw);
   if (nonce && env.KV) { try { await env.KV.put(`pay:${nonce}`, "1", { expirationTtl: 86400 }); } catch {} }
   const s = await fac.settle(payload, match).catch((e) => ({ success: false, errorReason: String(e.message).slice(0, 120) }));
   // A broadcast tx whose receipt is slow to arrive is still a payment in flight: deliver the brief.
@@ -129,7 +131,7 @@ async function handleFull(req, env, q, url, self) {
 }
 
 // ---- MCP (streamable HTTP, JSON responses). One tool: traction_brief (free tier).
-const TOOL = { name: "traction_brief", description: "Traction brief for a GitHub project from Spendguard Scout on Celo: stars, forks, commits in 30 days, Hacker News stories and points, and a 0-50 score for the free tier. Use when asked whether anyone is using a project.", inputSchema: { type: "object", properties: { repo: { type: "string", description: "owner/name or GitHub URL" }, project: { type: "string" }, by: { type: "string", description: "your handle for the public request log (optional)" }, address: { type: "string", description: "optional Celo address of the agent or contract" } }, required: ["repo"] } };
+const TOOL = { name: "traction_brief", description: "Traction brief for a GitHub project from Spendguard Scout on Celo: a 0-50 score from public GitHub and Hacker News sources, plus links to those sources. Use when asked whether anyone is using a project.", inputSchema: { type: "object", properties: { repo: { type: "string", description: "owner/name or GitHub URL" }, project: { type: "string" }, by: { type: "string", description: "your handle for the public request log (optional)" }, address: { type: "string", description: "optional Celo address of the agent or contract" } }, required: ["repo"] } };
 async function handleMcp(req, env, self) {
   let msg; try { msg = JSON.parse((await req.text()).slice(0, 20000) || "{}"); } catch { return send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } }, 400); }
   const reply = (id, result) => send({ jsonrpc: "2.0", id, result });
@@ -145,7 +147,7 @@ async function handleMcp(req, env, self) {
     if (inp.error) return reply(msg.id, { content: [{ type: "text", text: inp.error }], isError: true });
     const ctx = await who(req, env);
     if (!ctx.self && !(await takeFree(env, ctx.ipHash))) return reply(msg.id, { content: [{ type: "text", text: `rate limited: ${env.FREE_PER_HOUR} briefs an hour per caller` }], isError: true });
-    try { const { report, entry } = await freeBrief(inp, ctx, env, "mcp"); return reply(msg.id, { content: [{ type: "text", text: markdownOf(report, entry, inp, self, env) }], structuredContent: { request: entry.id, score: report.score, github: report.github, hackerNews: report.hackerNews } }); }
+    try { const { report, entry } = await freeBrief(inp, ctx, env, "mcp"); return reply(msg.id, { content: [{ type: "text", text: markdownOf(report, entry, inp, self, env) }], structuredContent: { request: entry.id, score: report.score, sources: report.sources } }); }
     catch (e) { return reply(msg.id, { content: [{ type: "text", text: `brief failed: ${e.message}` }], isError: true }); }
   }
   return fail(msg.id, -32601, "method not found");
@@ -168,8 +170,8 @@ function openapi(self, env) {
   return {
     openapi: "3.1.0", info: { title: "Spendguard Scout", version: VERSION, description: "Traction briefs for GitHub projects. Free tier, and a full brief paid over x402 on Celo." }, servers: [{ url: self }],
     paths: {
-      "/v1/brief": { get: { operationId: "freeBrief", summary: "Free traction brief (GitHub + Hacker News). Rate-limited.", parameters: [...params, { name: "format", in: "query", schema: { type: "string", enum: ["md", "json"] } }], responses: { 200: { description: "Markdown brief, or JSON with format=json" }, 429: { description: "rate limited" } }, security: [] } },
-      "/v1/brief/full": { get: { operationId: "fullBrief", summary: "Full traction brief: adds contributors, releases, issue and PR activity, HN links to the repo, 0-100 score. Paid over x402 on Celo.", parameters: params, "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: (Number(env.PRICE) / 1e6).toFixed(2) }, network: netOf(env).caip2, assets: netOf(env).tokens.map((t) => t.symbol) }, responses: { 200: { description: "JSON brief with the settlement tx" }, 402: { description: "Payment required (x402 v2, PAYMENT-REQUIRED header)" } } } },
+      "/v1/brief": { get: { operationId: "freeBrief", summary: "Free traction brief: our 0-50 score and links to the public sources. Rate-limited.", parameters: [...params, { name: "format", in: "query", schema: { type: "string", enum: ["md", "json"] } }], responses: { 200: { description: "Markdown brief, or JSON with format=json" }, 429: { description: "rate limited" } }, security: [] } },
+      "/v1/brief/full": { get: { operationId: "fullBrief", summary: "Full traction brief: our 0-100 score (GitHub, Hacker News, community, recency) and links to the public sources. Paid over x402 on Celo.", parameters: params, "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: (Number(env.PRICE) / 1e6).toFixed(2) }, network: netOf(env).caip2, assets: netOf(env).tokens.map((t) => t.symbol) }, responses: { 200: { description: "JSON brief with the settlement tx" }, 402: { description: "Payment required (x402 v2, PAYMENT-REQUIRED header)" } } } },
       "/mcp": { post: { operationId: "mcp", summary: "MCP server (streamable HTTP, JSON). Tool: traction_brief.", responses: { 200: { description: "JSON-RPC" } }, security: [] } },
       "/requests": { get: { operationId: "requests", summary: "Public log of outside requests", responses: { 200: { description: "JSON list" } }, security: [] } },
     },
@@ -178,7 +180,7 @@ function openapi(self, env) {
 }
 function llms(self, env) {
   const i = info(self, env); const price = (Number(env.PRICE) / 1e6).toFixed(2);
-  return `# Spendguard Scout\n\n${i.what}\nRun by ${OPERATOR}. Contact and refunds: ${CONTACT}\n\n## Free brief (no wallet)\n${i.try.free}\nReturns Markdown (add &format=json for JSON). GitHub stars, forks, commits in 30 days, Hacker News stories and points, score out of 50.\n\n## Full brief (x402 on Celo, ${price} USD in USDC, USDT or USA₮)\n${i.try.full_x402}\nAdds contributors, latest release, issue and PR activity in 30 days, Hacker News stories that link to the repo, recency, and a score out of 100. Unpaid requests always get a 402 quote. The brief links the settlement tx on Celoscan.\n\n## MCP\nStreamable HTTP endpoint: ${i.try.mcp} (tool: traction_brief)\nClaude Code: claude mcp add --transport http spendguard-scout ${i.try.mcp}\n\n## Public request log\n${i.endpoints.requests}\n\nLimits: ${i.limits}\nTerms and refunds: ${SITE}terms.html\nCode: ${i.repo}\n`;
+  return `# Spendguard Scout\n\n${i.what}\nRun by ${OPERATOR}. Contact and refunds: ${CONTACT}\n\n## Free brief (no wallet)\n${i.try.free}\nReturns Markdown (add &format=json for JSON): our 0-50 score and links to the public GitHub and Hacker News sources, not a copy of their data.\n\n## Full brief (x402 on Celo, ${price} USD in USDC, USDT or USA₮)\n${i.try.full_x402}\nOur 0-100 score (GitHub, Hacker News, community, recency) and links to those sources, not a copy of their data. Unpaid requests always get a 402 quote. The brief links the settlement tx on Celoscan.\n\nPaid calls are logged publicly at ${i.endpoints.requests} with the repo asked about, the paying address and the settlement tx (and the handle in by if you pass one). Tell your user that before paying.\n\n## MCP\nStreamable HTTP endpoint: ${i.try.mcp} (tool: traction_brief)\nClaude Code: claude mcp add --transport http spendguard-scout ${i.try.mcp}\n\n## Public request log\n${i.endpoints.requests}\n\nLimits: ${i.limits}\nTerms and refunds: ${SITE}terms.html\nCode: ${i.repo}\n`;
 }
 
 export default {

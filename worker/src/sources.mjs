@@ -137,27 +137,33 @@ export async function runBrief({ project, repo, query, address, full = false, f 
   return { project, query: q, repo: gh?.url || (repo ? `https://github.com/${repo}` : null), tier: full ? "full" : "free", started, finished: new Date().toISOString(), score: s, github: gh, hackerNews: hn, onchain, errors };
 }
 
+// What we send to a caller: our score and links back to the public sources, not a copy of GitHub or HN data.
+export function toPublic(r) {
+  const hnQ = (r.query || r.project || "").replace(/^"|"$/g, "");
+  const sources = {
+    github: r.repo || r.github?.url || null,
+    hackerNews: `https://hn.algolia.com/?query=${encodeURIComponent(hnQ)}&type=story`,
+  };
+  if (r.onchain?.explorer) sources.onchain = r.onchain.explorer;
+  return {
+    project: r.project, query: r.query, repo: r.repo, tier: r.tier, started: r.started, finished: r.finished,
+    score: r.score, sources, errors: r.errors || [],
+    ...(r.onchain ? { onchain: { address: r.onchain.address, explorer: r.onchain.explorer, txSent: r.onchain.txSent, erc8004Owned: r.onchain.erc8004Owned, isContract: r.onchain.isContract } } : {}),
+  };
+}
+
 export function toMarkdown(r) {
-  const L = [];
   const p = r.score.parts;
-  L.push(`# Traction brief: ${r.project}`, "", r.tier === "free"
+  const L = [`# Traction brief: ${r.project}`, "", r.tier === "free"
     ? `Checked ${r.finished.slice(0, 16).replace("T", " ")} UTC. Free tier score **${r.score.total}/50** (GitHub ${p.github}/30, Hacker News ${p.hackerNews}/20; community and recency are in the full brief).`
-    : `Checked ${r.finished.slice(0, 16).replace("T", " ")} UTC. Score **${r.score.total}/100** (GitHub ${p.github}/30, Hacker News ${p.hackerNews}/20, Community ${p.community}/30, Recency ${p.recency}/20).`, "");
-  const g = r.github;
-  if (g) {
-    L.push(`- **GitHub** [${g.url}](${g.url}): ${g.stars} stars, ${g.forks} forks, ${g.commits30d ?? "?"} commits in 30 days, last push ${String(g.pushedAt).slice(0, 10)}.${g.stale ? ` (cached ${g.staleAt?.slice(0, 16).replace("T", " ")} UTC; GitHub is rate limiting)` : ""}`);
-    if (r.tier === "full") {
-      L.push(`- **Community**: ${g.contributors ?? "?"} contributors (first 100), ${g.issuesAndPulls30d ? `${g.issuesAndPulls30d.total} issues and PRs touched in 30 days (${g.issuesAndPulls30d.pulls} PRs)` : "issue activity unavailable"}, ${g.latestRelease ? `latest release ${g.latestRelease.tag} on ${String(g.latestRelease.at).slice(0, 10)}` : "no tagged release"}${g.language ? `, ${g.language}` : ""}${g.license ? `, ${g.license}` : ""}${g.archived ? ", ARCHIVED" : ""}.`);
-    }
-  }
-  const h = r.hackerNews;
-  if (h) {
-    L.push(`- **Hacker News** (12 months): ${h.stories} stories, ${h.points} points${r.tier === "full" ? `, ${h.comments} comments, ${h.linkingToRepo} linking straight to the repo` : ""}.${h.top[0] ? ` Top: [${h.top[0].title}](${h.top[0].url}) (${h.top[0].points}).` : ""}`);
-    if (r.tier === "full") for (const t of h.top.slice(1)) L.push(`  - [${t.title}](${t.url}) (${t.points} points, ${t.comments} comments)`);
-  }
-  const o = r.onchain;
-  if (o) L.push(`- **Celo onchain** [\`${o.address.slice(0, 10)}…\`](${o.explorer}): ${o.txSent} transactions sent, ${o.erc8004Owned} ERC-8004 agent identit${o.erc8004Owned === 1 ? "y" : "ies"} owned${o.isContract ? " (contract)" : ""}. Not scored.`);
-  if (r.errors.length) L.push("", `Sources that failed this time: ${r.errors.join("; ")}.`);
+    : `Checked ${r.finished.slice(0, 16).replace("T", " ")} UTC. Score **${r.score.total}/100** (GitHub ${p.github}/30, Hacker News ${p.hackerNews}/20, Community ${p.community}/30, Recency ${p.recency}/20).`, "",
+    "This brief is our score, plus links to the public sources. It does not include a copy of GitHub or Hacker News data.", ""];
+  const src = r.sources || {};
+  if (src.github) L.push(`- **GitHub:** [${src.github}](${src.github})`);
+  if (src.hackerNews) L.push(`- **Hacker News search:** [${src.hackerNews}](${src.hackerNews})`);
+  if (r.onchain) L.push(`- **Celo onchain** [\`${r.onchain.address.slice(0, 10)}…\`](${r.onchain.explorer}): ${r.onchain.txSent} transactions sent, ${r.onchain.erc8004Owned} ERC-8004 agent identit${r.onchain.erc8004Owned === 1 ? "y" : "ies"} owned${r.onchain.isContract ? " (contract)" : ""}. Not scored.`);
+  else if (src.onchain) L.push(`- **Celo onchain:** [${src.onchain}](${src.onchain})`);
+  if (r.errors?.length) L.push("", `Sources that failed this time: ${r.errors.join("; ")}.`);
   L.push("", "_Spendguard Scout, by Hexbox Tools. https://github.com/HexboxTools/celo-spendguard_", "");
   return L.join("\n");
 }

@@ -14,15 +14,15 @@ Scout runs as a public service. Ask it for a traction brief on any GitHub projec
 # free: GitHub + Hacker News, no wallet, 6 an hour per caller
 curl "https://hexbox-scout.hexboxtools.workers.dev/v1/brief?repo=celo-org/celo-composer&by=@yourhandle"
 
-# full brief, paid over x402 on Celo ($0.02 in USDC, USD₮ or USA₮): adds contributors, releases,
-# issue and PR activity, Hacker News links to the repo, recency and a 0-100 score
+# full brief, paid over x402 on Celo ($0.02 in USDC, USD₮ or USA₮): a 0-100 score
+# (GitHub, Hacker News, community, recency) and links to those sources, not a copy of their data
 npx @celo/buy curl "https://hexbox-scout.hexboxtools.workers.dev/v1/brief/full?repo=celo-org/celo-composer&by=@yourhandle"
 
 # MCP server (streamable HTTP), tool `traction_brief`
 claude mcp add --transport http spendguard-scout https://hexbox-scout.hexboxtools.workers.dev/mcp
 ```
 
-- Every outside request is logged with the handle you pass in `by` (optional): live at [`/requests`](https://hexbox-scout.hexboxtools.workers.dev/requests) (newest first; rows up to 3 Dec 2026 are also in [`ledger/requests.jsonl`](ledger/requests.jsonl)). Paid requests carry their Celo settlement tx.
+- Every outside request is logged publicly at [`/requests`](https://hexbox-scout.hexboxtools.workers.dev/requests) (newest first; rows up to 3 Dec 2026 are also in [`ledger/requests.jsonl`](ledger/requests.jsonl)). Paid calls publish the repo asked about, the paying address and the settlement tx, plus the handle you pass in `by` if you give one. An agent should tell its user that before paying.
 - Full-brief payments go to Scout's receive address (`0xB1809549…95ad`). Unpaid requests always get a 402 quote. The Worker settles each payment itself (EIP-3009 `transferWithAuthorization`, gas paid by the settler key, ERC-8021 tag on the tx), using `@x402/evm`'s facilitator scheme. First mainnet settlement through this code: [0x5b6e067f…](https://celoscan.io/tx/0x5b6e067f6cb38fbd169396938a5af6bc6f56586253bceb49e4b15e2a63fa4c69) (a 0.001 USDC self-test between the agent's own wallets).
 - Agent docs: [`llms.txt`](https://hexbox-scout.hexboxtools.workers.dev/llms.txt), [`openapi.json`](https://hexbox-scout.hexboxtools.workers.dev/openapi.json). Listed on [agent402.tools](https://agent402.tools) and [402index.io](https://402index.io). Code: [`worker/src/index.mjs`](worker/src/index.mjs). The Node origin that also buys X and Reddit data on buy ([`src/server.mjs`](src/server.mjs), `node bin/serve.mjs`) is kept as the reference implementation.
 - The service is one Cloudflare Worker, source in [`worker/`](worker/) (`npm test`, `npm run build` there). It calls the GitHub and Hacker News APIs itself and keeps the request log in Workers KV. There is no tunnel and no other origin, so `/health`, `/v1/brief`, `/v1/brief/full` and `/mcp` answer whether or not any machine of ours is on.
@@ -36,12 +36,11 @@ Pay from a plain EOA wallet. Accounts that have been EIP-7702-delegated (for exa
 
 Builders, grant reviewers and hackathon judges keep asking the same question: *is anyone actually using this project?* Spendguard Scout answers it with a short traction brief:
 
-- **Free sources first:** GitHub (stars, forks, commits in the last 30 days) and Hacker News (stories and points over 12 months).
-- **Paid sources only when needed:** X, Reddit and YouTube searches bought per request on [buy](https://usebuy.ai), Celo Core Co.'s agent marketplace, at $0.005 a call, paid over **x402** in USD₮ on Celo mainnet.
-- **Only relevant matches count:** search providers return loose matches (an "ERC-8004" query once returned a trading-card post). A post or story counts only if its title or text names the project keyword as a whole word.
-- **A brief with its own bill:** each report ends with a *Data bill* table listing every paid call and its settlement transaction on Celoscan. You can check what the agent spent on your behalf.
+- **A score, not a data dump.** The public service reads GitHub and Hacker News to compute a score, and returns that score plus links back to those sources. The brief does not include a copy of GitHub or Hacker News data.
+- **Free brief:** a 0-50 score from GitHub and Hacker News, plus those links.
+- **Full brief (the paid route at `/v1/brief/full`):** a 0-100 score that also uses community and recency signals from GitHub, plus the same kind of source links. This route buys nothing from other sellers: no X, Reddit or YouTube purchases, and no other paid upstream.
 
-Example (mainnet): [`reports/2026-11-25-celo.md`](reports/2026-11-25-celo.md). Sandbox run on Celo Sepolia: [`reports/sandbox/2026-11-25-x402.md`](reports/sandbox/2026-11-25-x402.md).
+Earlier mainnet work with the Node origin, which did buy X, Reddit and YouTube searches on [buy](https://usebuy.ai) under a spend cap, is in [`reports/`](reports/) (for example [`reports/2026-11-25-celo.md`](reports/2026-11-25-celo.md)). That is not what the Worker route returns.
 
 ## Why the spend cap matters
 
