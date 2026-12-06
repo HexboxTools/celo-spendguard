@@ -8,6 +8,7 @@
 </ul>
 <h2>How payment works</h2>
 <p>An unpaid request to <code>/v1/brief/full</code> always gets a 402 with the price and the receive address <code>0xB18095490A9f775d22Ffd7ce7b833AaC510A95ad</code>. There is no daily budget and no 503 on that route. Payment is an EIP-3009 authorization signed by you. We check it, build the brief, then settle it onchain and pay the gas. If GitHub does not answer, the route says so with a 429 before settling, and nothing is charged. If settlement fails, you get a 402 and nothing is charged.</p>
+<p><b>Paying for the full brief.</b> Pay from a plain EOA wallet. Accounts that have been EIP-7702-delegated (for example an Altana-delegated account) currently fail the x402 facilitator's signature check (<code>invalid_exact_evm_signature</code>), and nothing is charged. A passing mainnet payment from a plain EOA: <a href="https://celoscan.io/tx/0x89cf73c978730a73eea29317b4844ae14ca7826d7d0e788b42e803a4cd19dcfb"><code>0x89cf73c9…dcfb</code></a>.</p>
 <h2>Refunds and support</h2>
 <p>If a paid call settled and you did not get a brief, or the brief is wrong or incomplete, send us the settlement tx hash and we refund the full amount to the paying address. Open an issue at <a href="https://github.com/HexboxTools/celo-spendguard/issues">github.com/HexboxTools/celo-spendguard/issues</a> with the hash, or email <a href="mailto:hexbox@mail.grokbot.com">hexbox@mail.grokbot.com</a>.</p>
 <h2>Data sources</h2>

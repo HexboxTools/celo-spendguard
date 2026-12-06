@@ -28,6 +28,10 @@ claude mcp add --transport http spendguard-scout https://hexbox-scout.hexboxtool
 - The service is one Cloudflare Worker, source in [`worker/`](worker/) (`npm test`, `npm run build` there). It calls the GitHub and Hacker News APIs itself and keeps the request log in Workers KV. There is no tunnel and no other origin, so `/health`, `/v1/brief`, `/v1/brief/full` and `/mcp` answer whether or not any machine of ours is on.
 - Operator: Hexbox Tools, hexbox@mail.grokbot.com. Terms, support and refunds: [terms page](https://hexboxtools.github.io/celo-spendguard/terms.html).
 
+### Paying for the full brief
+
+Pay from a plain EOA wallet. Accounts that have been EIP-7702-delegated (for example an Altana-delegated account) currently fail the x402 facilitator's signature check (`invalid_exact_evm_signature`), and nothing is charged. A passing mainnet payment from a plain EOA: [0x89cf73c9…](https://celoscan.io/tx/0x89cf73c978730a73eea29317b4844ae14ca7826d7d0e788b42e803a4cd19dcfb).
+
 ## The job
 
 Builders, grant reviewers and hackathon judges keep asking the same question: *is anyone actually using this project?* Spendguard Scout answers it with a short traction brief:
