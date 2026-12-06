@@ -32,7 +32,11 @@ if (cmd === "start") {
     let r, j;
     try { r = await fetch(`${API}/api/agent/register/status`, { headers: { authorization: `Bearer ${s.token}` } }); j = await r.json().catch(() => ({})); }
     catch (e) { log("poll error", e.message); await new Promise((k) => setTimeout(k, 15000)); continue; }
-    if (r.status === 410) { log("session gone (410): the scan never happened inside the window"); save(sessFile, { ...s, stage: "expired" }); process.exit(2); }
+    // After the 30-minute window the API answers 410 until the agent is minted; a late scan is still picked up for ~24 h.
+    if (r.status === 410) {
+      if (Date.now() - Date.parse(s.startedAt) > 25 * 3600e3) { log("gave up: 25 h since start, no scan"); save(sessFile, { ...s, stage: "expired" }); process.exit(2); }
+      save(sessFile, { ...s, lastPoll: new Date().toISOString(), last410: true }); await new Promise((k) => setTimeout(k, 20000)); continue;
+    }
     if (!r.ok) { log("poll", r.status, JSON.stringify(j).slice(0, 200)); await new Promise((k) => setTimeout(k, 20000)); continue; }
     const next = { ...s, token: j.sessionToken || s.token, stage: j.stage, agentId: j.agentId ?? s.agentId, credentials: j.credentials ?? s.credentials, lastPoll: new Date().toISOString() };
     save(sessFile, next);
