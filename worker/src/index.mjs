@@ -2,9 +2,10 @@
 // brief, MCP, docs and the public request log (Workers KV). No tunnel, no other origin.
 import { parseRepo, runBrief, toPublic, toMarkdown } from "./sources.mjs";
 import { requirements, matchOffer, facilitator, netOf, b64, unb64 } from "./pay.mjs";
+import { checkSelfAgent, SELF_REGISTRY } from "./self.mjs";
 
 export const VERSION = "0.3.0";
-const DEFAULTS = { PAY_TO: "0xB18095490A9f775d22Ffd7ce7b833AaC510A95ad", PRICE: "20000", NETWORK: "celo", ATTRIBUTION: "celo_73a54a0daad9", FREE_PER_HOUR: "6" };
+const DEFAULTS = { PAY_TO: "0xB18095490A9f775d22Ffd7ce7b833AaC510A95ad", PRICE: "20000", NETWORK: "celo", ATTRIBUTION: "celo_73a54a0daad9", FREE_PER_HOUR: "6", VERIFIED_PRICE: "5000", VERIFIED_PER_DAY: "2", ANON_PER_DAY: "20" };
 // Both are filled in at build time (build.mjs); tests run the source directly.
 const BAZAAR = typeof __BAZAAR__ !== "undefined" ? __BAZAAR__ : {};
 const BUILD = typeof __BUILD__ !== "undefined" ? __BUILD__ : "source";
@@ -15,7 +16,7 @@ const REPO_URL = "https://github.com/HexboxTools/celo-spendguard";
 const SITE = "https://hexboxtools.github.io/celo-spendguard/";
 const lower = (s) => String(s || "").toLowerCase();
 
-const CORS = { "access-control-allow-origin": "*", "access-control-expose-headers": "PAYMENT-REQUIRED, PAYMENT-RESPONSE, Retry-After" };
+const CORS = { "access-control-allow-origin": "*", "access-control-expose-headers": "PAYMENT-REQUIRED, PAYMENT-RESPONSE, Retry-After, X-Self-Agent-Tier" };
 const send = (body, status = 200, headers = {}) => {
   const isStr = typeof body === "string";
   return new Response(isStr ? body : JSON.stringify(body, null, 2) + "\n", { status, headers: { "content-type": isStr ? "text/markdown; charset=utf-8" : "application/json", ...CORS, ...headers } });
@@ -89,25 +90,62 @@ async function handleFree(req, env, q, self, via = "http") {
   const inp = parseInput(q);
   if (inp.error) return send({ error: inp.error, example: `${self}/v1/brief?repo=celo-org/celo-composer&by=@you` }, 400);
   const ctx = await who(req, env);
-  if (!ctx.self && !(await takeFree(env, ctx.ipHash))) return send({ error: `free tier limit: ${env.FREE_PER_HOUR} briefs an hour per caller. Try later, or use the paid full brief.` }, 429, { "retry-after": "600" });
+  // A Self-verified agent's free allowance is counted per person (all of their agents share it), not per IP.
+  const id = await checkSelfAgent(req, "", env, env.__self);
+  if (id.present && !id.ok) return turnAway({ tier: "rejected", why: id.reason, status: id.retry ? 503 : 403, address: id.address }, env);
+  const bucket = id.ok ? `self-${id.human}` : ctx.ipHash;
+  if (!ctx.self && !(await takeFree(env, bucket))) return send({ error: `free tier limit: ${env.FREE_PER_HOUR} briefs an hour per ${id.ok ? "person (shared by all of your Self-verified agents)" : "caller"}. Try later, or use the paid full brief.` }, 429, { "retry-after": "600" });
   try {
     const { report, entry } = await freeBrief(inp, ctx, env, via);
     return wantsJson(req, q) ? send({ request: entry.id, tier: "free", report, markdown: markdownOf(report, entry, inp, self, env) }) : send(markdownOf(report, entry, inp, self, env));
   } catch (e) { return send({ error: `brief failed: ${String(e.message).slice(0, 200)}` }, e.status || 502, { "retry-after": "60" }); }
 }
 
-async function handleFull(req, env, q, url, self) {
+
+// ---- Self Agent ID policy (who gets served, and at what price). See src/self.mjs for the check itself.
+//  verified (Self Agent ID, fresh human proof): VERIFIED_PRICE for the first VERIFIED_PER_DAY full briefs per person per UTC day,
+//      counted per human (registry nullifier), so all of one person's agents share the allowance; then the standard PRICE.
+//  anonymous (no Self headers): standard PRICE, and only ANON_PER_DAY full briefs a day across all anonymous callers.
+//  claimed but not verified (unregistered key, expired proof, bad or replayed signature): turned away with 403, never served.
+const today = () => new Date().toISOString().slice(0, 10);
+async function kvNum(env, k) { try { return Number((await env.KV?.get(k)) || 0); } catch { return 0; } }
+async function kvInc(env, k) { try { if (env.KV) await env.KV.put(k, String((await kvNum(env, k)) + 1), { expirationTtl: 2 * 86400 }); } catch {} }
+const humanKey = (h) => `vh:${h}:${today()}`;
+const ANON_KEY = () => `anon:${today()}`;
+export async function selfPolicy(req, rawBody, env, opts) {
+  const id = await checkSelfAgent(req, rawBody, env, opts);
+  if (!id.present) {
+    const used = await kvNum(env, ANON_KEY());
+    const cap = Number(env.ANON_PER_DAY);
+    return { tier: "anonymous", price: String(env.PRICE), allowed: used < cap, usedToday: used, cap, why: used < cap ? undefined : `anonymous agents get ${cap} full briefs a day in total and today's are gone. Agents with a Self Agent ID (a real person behind them, checked onchain) are served at a lower price.` };
+  }
+  if (!id.ok) return { tier: "rejected", allowed: false, status: id.retry ? 503 : 403, why: id.reason, address: id.address, agentId: id.agentId };
+  const used = await kvNum(env, humanKey(id.human));
+  const cap = Number(env.VERIFIED_PER_DAY);
+  const discounted = used < cap;
+  return { tier: discounted ? "verified" : "verified-over-allowance", allowed: true, price: discounted ? String(env.VERIFIED_PRICE) : String(env.PRICE), agentId: id.agentId, address: id.address, human: id.human, usedToday: used, cap };
+}
+const policyView = (pol, env) => ({ tier: pol.tier, agentId: pol.agentId, agent: pol.address, price: pol.price ? (Number(pol.price) / 1e6).toFixed(3) + " USD" : undefined, usedToday: pol.usedToday, allowance: pol.cap, reason: pol.why, registry: `celo:${SELF_REGISTRY}`, rules: `Self-verified agents: ${(Number(env.VERIFIED_PRICE) / 1e6).toFixed(3)} USD for the first ${env.VERIFIED_PER_DAY} full briefs per person per day (shared by all of that person's agents), then ${(Number(env.PRICE) / 1e6).toFixed(2)}. Anonymous agents: ${(Number(env.PRICE) / 1e6).toFixed(2)}, ${env.ANON_PER_DAY} a day in total. Agents that sign as Self agents but are not verified onchain are refused.` });
+const turnAway = (pol, env) => send({ error: pol.why, self: policyView(pol, env), howToVerify: "https://docs.self.xyz/docs/agent-id/quickstart/" }, pol.status || 403, { "X-Self-Agent-Tier": pol.tier, ...(pol.status === 503 ? { "retry-after": "60" } : {}) });
+
+async function handleFull(req, env0, q, url, self, rawBody = "") {
+  const pol = await selfPolicy(req, rawBody, env0, env0.__self);
+  if (!pol.allowed) return turnAway(pol, env0);
+  const env = { ...env0, PRICE: pol.price };
+  const tierHdr = { "X-Self-Agent-Tier": pol.tier };
   const resourceUrl = `${self}${url.pathname}${url.search}`;
   const pr = requirements(env, resourceUrl, BAZAAR);
   const sig = req.headers.get("payment-signature") || req.headers.get("x-payment");
   // Unpaid, or no way to settle: always the quote. Never a 5xx for a buyer who has not paid.
-  if (!sig) return send(pr, 402, { "PAYMENT-REQUIRED": b64(pr) });
+  if (!sig) return send({ ...pr, self: policyView(pol, env0) }, 402, { "PAYMENT-REQUIRED": b64(pr), ...tierHdr });
   const inp = parseInput(q);
   if (inp.error) return send({ error: inp.error }, 400);
   let payload;
   try { payload = unb64(sig); } catch { return send({ error: "PAYMENT-SIGNATURE is not base64 JSON" }, 400); }
   const match = matchOffer(pr, payload);
   if (!match) { const e = { ...pr, error: "payment does not match any offer" }; return send(e, 402, { "PAYMENT-REQUIRED": b64({ ...pr, error: "no_matching_requirements" }) }); }
+  // The Self discount belongs to the verified agent's own key: the same key that signed the request has to sign the payment.
+  if (pol.tier === "verified" && lower(payload?.payload?.authorization?.from) !== lower(pol.address)) return send({ ...pr, error: "the Self-verified price is paid from the verified agent's own address (the key that signed this request)", self: policyView(pol, env0) }, 402, { "PAYMENT-REQUIRED": b64(pr), ...tierHdr });
   const fac = env.__facilitator || facilitator(env); // __facilitator: test hook
   if (!fac) return send({ ...pr, error: "settlement is not available right now; nothing charged. Retry in a minute." }, 402, { "PAYMENT-REQUIRED": b64(pr), "retry-after": "60" });
   const nonce = lower(payload?.payload?.authorization?.nonce);
@@ -125,10 +163,11 @@ async function handleFull(req, env, q, url, self) {
   if (!s?.success && !inFlight) { if (nonce && env.KV) { try { await env.KV.delete(`pay:${nonce}`); } catch {} } return send({ ...pr, error: `settlement failed: ${s?.errorReason || "unknown"}. Nothing charged.` }, 402, { "PAYMENT-REQUIRED": b64(pr) }); }
   const ctx = await who(req, env);
   const net = netOf(env);
-  const entry = await record(env, null, { id: rid(), tier: "full", via: "x402", project: inp.project, repo: inp.repo, by: inp.by, score: report.score.total, payer: s.payer || v.payer || payload?.accepted?.payer || null, asset: match.asset, amount: match.amount, tx: s.transaction, self: ctx.self || undefined, ipHash: ctx.ipHash, ua: ctx.ua });
+  if (pol.tier === "verified") await kvInc(env, humanKey(pol.human)); else if (pol.tier === "anonymous") await kvInc(env, ANON_KEY());
+  const entry = await record(env, null, { id: rid(), tier: "full", via: "x402", selfTier: pol.tier, selfAgentId: pol.agentId, project: inp.project, repo: inp.repo, by: inp.by, score: report.score.total, payer: s.payer || v.payer || payload?.accepted?.payer || null, asset: match.asset, amount: match.amount, tx: s.transaction, self: ctx.self || undefined, ipHash: ctx.ipHash, ua: ctx.ua });
   const hdr = b64({ success: true, transaction: s.transaction, network: net.caip2, payer: entry.payer });
   const md = markdownOf(report, entry, inp, self, env) + `\nPaid: [${String(s.transaction).slice(0, 10)}…](${net.explorer}/tx/${s.transaction}). Problem with this brief? Write to ${CONTACT} with the tx hash and it is refunded.\n`;
-  return send({ request: entry.id, tier: "full", payment: { tx: s.transaction, explorer: `${net.explorer}/tx/${s.transaction}` }, report, markdown: md }, 200, { "PAYMENT-RESPONSE": hdr });
+  return send({ request: entry.id, tier: "full", self: policyView({ ...pol, usedToday: (pol.usedToday || 0) + 1 }, env0), payment: { tx: s.transaction, explorer: `${net.explorer}/tx/${s.transaction}` }, report, markdown: md }, 200, { "PAYMENT-RESPONSE": hdr, ...tierHdr });
 }
 
 // ---- MCP (streamable HTTP, JSON responses). One tool: traction_brief (free tier).
@@ -162,7 +201,8 @@ function info(self, env) {
     what: "Traction briefs: is anyone actually using this project? Built for Celo's Agents Open for Business hackathon. ERC-8004 agent #10134 on Celo.",
     try: { free: `curl "${self}/v1/brief?repo=celo-org/celo-composer&by=@yourhandle"`, full_x402: `npx @celo/buy curl "${self}/v1/brief/full?repo=celo-org/celo-composer&by=@yourhandle"`, mcp: `${self}/mcp` },
     endpoints: { free: `${self}/v1/brief?repo=owner/name[&project=Name][&address=0x…][&by=@handle][&format=json]`, full: `${self}/v1/brief/full?repo=owner/name (x402, ${price} USD in USDC/USDT/USA₮ on Celo)`, mcp: `${self}/mcp`, requests: `${self}/requests`, openapi: `${self}/openapi.json`, llms: `${self}/llms.txt`, terms: `${SITE}terms.html` },
-    limits: `free: ${env.FREE_PER_HOUR} an hour per caller; full: no daily cap, one payment per brief`,
+    limits: `free: ${env.FREE_PER_HOUR} an hour per caller (per person for Self-verified agents); full: one payment per brief, priced by Self Agent ID (see selfAgentId)`,
+    selfAgentId: { check: `${self}/v1/self`, registry: `celo:${SELF_REGISTRY}`, verified: `${(Number(env.VERIFIED_PRICE) / 1e6).toFixed(3)} USD for the first ${env.VERIFIED_PER_DAY} full briefs per person per day, shared by all of that person's agents, then ${(Number(env.PRICE) / 1e6).toFixed(2)} USD`, anonymous: `${(Number(env.PRICE) / 1e6).toFixed(2)} USD, ${env.ANON_PER_DAY} full briefs a day across all anonymous callers`, unverified: "agents that send Self Agent ID headers but are not verified onchain (no human proof, expired proof, bad or replayed signature) are refused with 403", how: "sign each request with @selfxyz/agent-sdk (SelfAgent.fetch); the Worker recovers the signer and reads the Self registry on Celo before quoting or serving" },
     repo: REPO_URL, site: SITE, erc8004: { chain: "celo", agentId: 10134 },
   };
 }
@@ -174,6 +214,7 @@ function openapi(self, env) {
       "/v1/brief": { get: { operationId: "freeBrief", summary: "Free traction brief: our 0-50 score from public GitHub sources, plus a link to the repository. Rate-limited.", parameters: [...params, { name: "format", in: "query", schema: { type: "string", enum: ["md", "json"] } }], responses: { 200: { description: "Markdown brief, or JSON with format=json" }, 429: { description: "rate limited" } }, security: [] } },
       "/v1/brief/full": { get: { operationId: "fullBrief", summary: "Full traction brief: our 0-100 score (GitHub activity, community, recency) and a link to the repository. Paid over x402 on Celo.", parameters: params, "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: (Number(env.PRICE) / 1e6).toFixed(2) }, network: netOf(env).caip2, assets: netOf(env).tokens.map((t) => t.symbol) }, responses: { 200: { description: "JSON brief with the settlement tx" }, 402: { description: "Payment required (x402 v2, PAYMENT-REQUIRED header)" } } } },
       "/mcp": { post: { operationId: "mcp", summary: "MCP server (streamable HTTP, JSON). Tool: traction_brief.", responses: { 200: { description: "JSON-RPC" } }, security: [] } },
+      "/v1/self": { get: { operationId: "selfTier", summary: "Which Self Agent ID tier the calling agent gets (verified, anonymous or refused), its price and how much of today's allowance is used. Sign the request with @selfxyz/agent-sdk.", responses: { 200: { description: "served" }, 403: { description: "refused: identity claimed but not verified onchain" } }, security: [] } },
       "/requests": { get: { operationId: "requests", summary: "Public log of outside requests", responses: { 200: { description: "JSON list" } }, security: [] } },
     },
     "x-discovery": { ownershipProofs: [] },
@@ -181,7 +222,7 @@ function openapi(self, env) {
 }
 function llms(self, env) {
   const i = info(self, env); const price = (Number(env.PRICE) / 1e6).toFixed(2);
-  return `# Spendguard Scout\n\n${i.what}\nRun by ${OPERATOR}. Contact and refunds: ${CONTACT}\n\n## Free brief (no wallet)\n${i.try.free}\nReturns Markdown (add &format=json for JSON): our 0-50 score from public GitHub sources and a link to the repository, not a copy of GitHub data.\n\n## Full brief (x402 on Celo, ${price} USD in USDC, USDT or USA₮)\n${i.try.full_x402}\nOur 0-100 score (GitHub activity, community, recency) and a link to the repository, not a copy of GitHub data. Unpaid requests always get a 402 quote. The brief links the settlement tx on Celoscan.\n\nPaid calls are logged publicly at ${i.endpoints.requests} with the repo asked about, the paying address and the settlement tx (and the handle in by if you pass one). Tell your user that before paying.\n\n## MCP\nStreamable HTTP endpoint: ${i.try.mcp} (tool: traction_brief)\nClaude Code: claude mcp add --transport http spendguard-scout ${i.try.mcp}\n\n## Public request log\n${i.endpoints.requests}\n\nLimits: ${i.limits}\nTerms and refunds: ${SITE}terms.html\nCode: ${i.repo}\n`;
+  return `# Spendguard Scout\n\n${i.what}\nRun by ${OPERATOR}. Contact and refunds: ${CONTACT}\n\n## Free brief (no wallet)\n${i.try.free}\nReturns Markdown (add &format=json for JSON): our 0-50 score from public GitHub sources and a link to the repository, not a copy of GitHub data.\n\n## Full brief (x402 on Celo, ${price} USD in USDC, USDT or USA₮)\n${i.try.full_x402}\nOur 0-100 score (GitHub activity, community, recency) and a link to the repository, not a copy of GitHub data. Unpaid requests always get a 402 quote. The brief links the settlement tx on Celoscan.\n\nPaid calls are logged publicly at ${i.endpoints.requests} with the repo asked about, the paying address and the settlement tx (and the handle in by if you pass one). Tell your user that before paying.\n\n## MCP\nStreamable HTTP endpoint: ${i.try.mcp} (tool: traction_brief)\nClaude Code: claude mcp add --transport http spendguard-scout ${i.try.mcp}\n\n## Public request log\n${i.endpoints.requests}\n\nLimits: ${i.limits}\nTerms and refunds: ${SITE}terms.html\nCode: ${i.repo}\n\n\n## Self Agent ID pricing\nSign requests with @selfxyz/agent-sdk and the price depends on who is behind you. ${i.selfAgentId.verified}. Anonymous: ${i.selfAgentId.anonymous}. Claim an identity that does not verify onchain and you are refused. Check your tier: ${i.selfAgentId.check}\n`;
 }
 
 export default {
@@ -191,7 +232,7 @@ export default {
     const self = url.origin;
     const p = url.pathname.replace(/\/+$/, "") || "/";
     const q = Object.fromEntries(url.searchParams);
-    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...CORS, "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type, payment-signature, x-payment, mcp-session-id, mcp-protocol-version, accept" } });
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...CORS, "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type, payment-signature, x-payment, mcp-session-id, mcp-protocol-version, accept, x-self-agent-signature, x-self-agent-timestamp, x-self-agent-address" } });
     try {
       const read = req.method === "GET" || req.method === "HEAD";
       if (p === "/health" || p === "/front-health") return send({ ok: true, version: VERSION, mode: "worker", network: netOf(env).name, paid: !!env.SETTLER_KEY, build: BUILD });
@@ -202,9 +243,11 @@ export default {
       if (p === "/.well-known/x402") return send({ version: 1, resources: [`${self}/v1/brief/full`], instructions: "Traction brief for a GitHub repo; pass ?repo=owner/name" });
       if (p === "/requests") { const rows = await publicRequests(env); return send({ count: rows.length, note: "Outside requests only (our own test calls are excluded). Newest first. Handles are as given by the caller.", requests: rows }); }
       if (p === "/v1/brief" && read) return await handleFree(req, env, q, self);
+      if (p === "/v1/self" && read) { const pol = await selfPolicy(req, "", env, env.__self); return send({ self: policyView(pol, env), served: pol.allowed }, pol.allowed ? 200 : pol.status || 403, { "X-Self-Agent-Tier": pol.tier }); }
       if (p === "/v1/brief/full" && (read || req.method === "POST")) {
-        if (req.method === "POST") { try { const b = JSON.parse(await req.text() || "{}"); for (const k of Object.keys(b)) if (!(k in q) && typeof b[k] === "string") q[k] = b[k]; } catch {} }
-        return await handleFull(req, env, q, url, self);
+        let rawBody = "";
+        if (req.method === "POST") { rawBody = (await req.text()).slice(0, 20000); try { const b = JSON.parse(rawBody || "{}"); for (const k of Object.keys(b)) if (!(k in q) && typeof b[k] === "string") q[k] = b[k]; } catch {} }
+        return await handleFull(req, env, q, url, self, rawBody);
       }
       if (p === "/mcp") { if (req.method !== "POST") return new Response(null, { status: 405, headers: { allow: "POST", ...CORS } }); return await handleMcp(req, env, self); }
       return send({ error: "not found", see: `${self}/` }, 404);
