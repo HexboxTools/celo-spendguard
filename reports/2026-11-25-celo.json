@@ -11,25 +11,13 @@
     "total": 20,
     "parts": {
       "github": 20,
-      "hackerNews": 0,
       "x": 0,
-      "reddit": 0
+      "reddit": 0,
+      "hackerNews": 0
     }
   },
   "github": {
-    "url": "https://github.com/celo-org/celo-monorepo",
-    "stars": 824,
-    "forks": 482,
-    "openIssues": 19,
-    "pushedAt": "2026-11-25T14:23:45Z",
-    "createdAt": "2019-07-18T19:05:59Z",
-    "commits30d": 6,
-    "description": "Official repository for core projects comprising the Celo platform"
-  },
-  "hackerNews": {
-    "stories": 0,
-    "points": 0,
-    "top": []
+    "url": "https://github.com/celo-org/celo-monorepo"
   },
   "x": {
     "ok": false,

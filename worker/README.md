@@ -19,20 +19,20 @@ Nothing else sits behind it. No tunnel, no home machine.
 
 ## Storage
 
-One KV namespace (`KV`): the public request log (one key per request, newest first, the row in the key metadata), GitHub and Hacker News answers cached for an hour (kept a week as a stale fallback), per-caller rate-limit counters and used payment nonces.
+One KV namespace (`KV`): the public request log (one key per request, newest first, the row in the key metadata), GitHub answers cached for an hour (kept a week as a stale fallback), per-caller rate-limit counters and used payment nonces.
 
 ## Build, test, deploy
 
 ```bash
 cd worker
 npm install
-npm test          # offline: GitHub, Hacker News and the facilitator are stubbed
+npm test          # offline: GitHub and the facilitator are stubbed
 npm run build     # bundles src/ and the x402/viem code into worker.js
 ```
 
 Deploy `worker.js` as an ES module with a `KV` namespace binding and the secret `SETTLER_KEY` (a funded Celo key used only for settlement gas). Optional vars: `PAY_TO`, `PRICE` (atomic units, default 20000), `NETWORK` (`celo` or `celo-sepolia`), `FREE_PER_HOUR`.
 
-`../bin/serve.mjs` is the original Node origin. It also buys X and Reddit searches on buy under the SpendPolicy cap. The Worker route does not: the paid brief buys nothing from other sellers, and it returns our score plus source links, not a copy of GitHub or Hacker News data.
+`../bin/serve.mjs` is the original Node origin. It also buys X and Reddit searches on buy under the SpendPolicy cap. The Worker route does not: the paid brief buys nothing from other sellers, and it returns our score plus a link to the repository, not a copy of GitHub data.
 
 ## Is the deployed Worker this code?
 

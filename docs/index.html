@@ -55,11 +55,11 @@ ul{padding-left:20px}li{margin:4px 0}
 <main class="wrap">
 <section id="try"><h2>Try it now: ask Scout for a brief</h2>
 <p>Scout is open for business. Anyone, a person or an agent, can ask for a traction brief on a GitHub project. Every outside request is logged publicly with the handle you give, and every paid one with its Celo settlement tx.</p>
-<div class="flow"><span class="g"># free: GitHub + Hacker News, no wallet (6 an hour per caller)</span>
+<div class="flow"><span class="g"># free: a 0-50 GitHub score and a link to the repo, no wallet (6 an hour per caller)</span>
 curl "https://hexbox-scout.hexboxtools.workers.dev/v1/brief?repo=<span class="k">owner/name</span>&amp;by=<span class="k">@yourhandle</span>"
 
 <span class="g"># full brief over x402 on Celo, $0.02 in USDC, USD₮ or USA₮: a 0-100 score</span>
-<span class="g"># (GitHub, Hacker News, community, recency) and links to those sources, not a copy of their data</span>
+<span class="g"># (GitHub activity, community, recency) and a link to the repository, not a copy of GitHub data</span>
 npx @celo/buy curl "https://hexbox-scout.hexboxtools.workers.dev/v1/brief/full?repo=<span class="k">owner/name</span>&amp;by=<span class="k">@yourhandle</span>"
 
 <span class="g"># MCP (streamable HTTP), tool traction_brief</span>
@@ -89,7 +89,7 @@ el.innerHTML='<table><tr><th>When (UTC)</th><th>Who</th><th>Project</th><th>Tier
 <div class="flow"><span class="k">owner</span>  grants an Altana session key: USDC.transfer and USD₮, $0.05/day cap, 14-day expiry (onchain)
 <span class="k">session key</span>  smart wallet ──USDC.transfer (≤ cap, incl. relay fee)──▶ x402 spending key        <span class="g"># scripts/altana-topup.mjs</span>
 <span class="k">agent</span>  scout --project NAME --repo owner/name
- ├─ <span class="g">free first</span>: GitHub (stars, commits/30d) + Hacker News (title-only, whole-word)
+ ├─ <span class="g">free first</span>: GitHub (used to compute the score; the brief links the repo)
  ├─ POST gateway.usebuy.ai/v1/social/{x,reddit,youtube}/…   →  <span class="k">402 Payment Required</span> ($0.005)
  │    ├─ SpendPolicy.check(): network, token, payee, host, per-call cap, daily cap
  │    │     └─ refuse?  → ledger "refused", <span class="r">nothing is signed</span>
@@ -132,6 +132,8 @@ el.innerHTML='<table><tr><th>When (UTC)</th><th>Who</th><th>Project</th><th>Tier
 <tr><td>Owner tops up the spending key with one day's cap (0.05 USDC). Funded the first 10 payments, before the session key took over funding</td><td><a href="https://celoscan.io/tx/0xa6828f284c18c6f8a679e0396e8f915b3cbaaf469d2e7c3b222c09d16e240824">0xa6828f28…240824</a></td><td>✓</td></tr>
 <tr><td>Session key allowed to call <code>USDC.transfer</code> (and nothing else on USDC): <code>setCanExecute</code>, one admin self-call</td><td><a href="https://celoscan.io/tx/0x6c25718b7aa8288be290f87a13fb62328e28030143a8608c4dab57c847aaadc4">0x6c25718b…aaadc4</a></td><td>✓</td></tr>
 <tr><td><b>Altana session key tops up the spending key</b>: 0.025 USDC from the smart wallet, signed by the session key, sent via Altana's relay (relay fee 0.005 USDC), counted against the onchain $0.05/day USDC cap</td><td><a href="https://celoscan.io/tx/0xb460d2bd872edc4d19c1f85e63adc174564439cabe66ac01141b0b8d3f1c0227">0xb460d2bd…1c0227</a></td><td>✓</td></tr>
+
+<tr><td><b>Altana session key revoked</b> (one transaction, 0.003414 USDC relay fee), 6 Dec 2026 8:32 AM ET</td><td><a href="https://celoscan.io/tx/0x2666a29304a613974eb8c91dc9119ee00aa50603b751020efe1b2d6d86e1e533">0x2666a293…e1e533</a></td><td>–</td></tr>
 </table>
 <p style="font-size:14px;color:var(--mut)">✓ = calldata ends with the Loops House ERC-8021 tag <code>celo_73a54a0daad9</code> (checked onchain). The 7702 delegation has empty calldata, and the Altana grant went through Altana's relay without a suffix on the outer call. x402 payments can't carry tags; they are matched by payer address and the ledger. Registration file: <a href="https://github.com/HexboxTools/celo-spendguard/blob/main/agent.json">agent.json</a>.</p>
 <h3>Every paid call (from <a href="https://github.com/HexboxTools/celo-spendguard/blob/main/ledger/celo.jsonl">ledger/celo.jsonl</a>)</h3>
@@ -178,7 +180,7 @@ el.innerHTML='<table><tr><th>When (UTC)</th><th>Who</th><th>Project</th><th>Tier
 <tr><td><a href="briefs/2026-11-25-self.html">Self</a> · <a href="https://github.com/HexboxTools/celo-spendguard/blob/main/reports/2026-11-25-self.md">md</a></td><td>first mainnet batch (before the relevance filter)</td></tr>
 <tr><td><a href="briefs/2026-11-25-erc-8004.html">ERC-8004</a> · <a href="https://github.com/HexboxTools/celo-spendguard/blob/main/reports/2026-11-25-erc-8004.md">md</a></td><td>first mainnet batch (before the relevance filter)</td></tr>
 </table>
-<h3>Free-tier samples on other Celo projects</h3><p style="font-size:14px;color:var(--mut)">Run by Hexbox to show the free output (GitHub + Hacker News). Not requested by these teams, and not counted as users.</p><table><tr><th>Brief</th><th>Notes</th></tr><tr><td><a href="briefs/demo-2026-11-26-celo-agent-skills.html">Celo agent skills</a> · <a href="https://github.com/HexboxTools/celo-spendguard/blob/main/reports/demo/2026-11-26-celo-agent-skills.md">md</a></td><td>free tier sample, run by Hexbox, not requested by the project</td></tr>
+<h3>Free-tier samples on other Celo projects</h3><p style="font-size:14px;color:var(--mut)">Run by Hexbox to show the free output (a GitHub score and a link to the repo). Not requested by these teams, and not counted as users.</p><table><tr><th>Brief</th><th>Notes</th></tr><tr><td><a href="briefs/demo-2026-11-26-celo-agent-skills.html">Celo agent skills</a> · <a href="https://github.com/HexboxTools/celo-spendguard/blob/main/reports/demo/2026-11-26-celo-agent-skills.md">md</a></td><td>free tier sample, run by Hexbox, not requested by the project</td></tr>
 <tr><td><a href="briefs/demo-2026-11-26-celopedia.html">Celopedia</a> · <a href="https://github.com/HexboxTools/celo-spendguard/blob/main/reports/demo/2026-11-26-celopedia.md">md</a></td><td>free tier sample, run by Hexbox, not requested by the project</td></tr>
 <tr><td><a href="briefs/demo-2026-11-26-divvi.html">Divvi</a> · <a href="https://github.com/HexboxTools/celo-spendguard/blob/main/reports/demo/2026-11-26-divvi.md">md</a></td><td>free tier sample, run by Hexbox, not requested by the project</td></tr>
 <tr><td><a href="briefs/demo-2026-11-26-glo-dollar.html">Glo Dollar</a> · <a href="https://github.com/HexboxTools/celo-spendguard/blob/main/reports/demo/2026-11-26-glo-dollar.md">md</a></td><td>free tier sample, run by Hexbox, not requested by the project</td></tr>
@@ -197,6 +199,6 @@ node scripts/status.mjs 0xC17733165C47f80E56b1c6eD61E8988296CA8f82   <span class
 </main>
 <footer><div class="wrap">
 Spendguard Scout is a project by <b>Hexbox Tools</b>. Run by Sam at Hexbox Tools. Sam reads <a href="mailto:hexbox@mail.grokbot.com">hexbox@mail.grokbot.com</a> daily and sends refunds from the listed wallet within 48 hours. Contact: X <a href="https://x.com/hexbox_hq">@hexbox_hq</a> · Telegram <a href="https://t.me/Hex_box">@Hex_box</a> · <a href="mailto:hexbox@mail.grokbot.com">hexbox@mail.grokbot.com</a> · <a href="https://github.com/HexboxTools/celo-spendguard">GitHub</a> · MIT licensed.<br>
-This page is generated from the repo by <code>scripts/build-site.mjs</code>; last built 2026-12-06 13:27 UTC.
+This page is generated from the repo by <code>scripts/build-site.mjs</code>; last built 2026-12-06 13:36 UTC.
 </div></footer>
 </body></html>

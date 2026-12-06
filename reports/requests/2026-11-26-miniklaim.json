@@ -1,0 +1,28 @@
+{
+  "project": "MiniKlaim",
+  "query": "\"MiniKlaim\"",
+  "repo": "https://github.com/0xj4an/MiniKlaim",
+  "started": "2026-11-26T15:20:08.221Z",
+  "finished": "2026-11-26T15:20:09.081Z",
+  "network": "celo",
+  "payer": null,
+  "payerKind": null,
+  "score": {
+    "total": 14,
+    "parts": {
+      "github": 14,
+      "x": 0,
+      "reddit": 0
+    }
+  },
+  "github": {
+    "url": "https://github.com/0xj4an/MiniKlaim"
+  },
+  "onchain": null,
+  "x": null,
+  "reddit": null,
+  "receipts": [],
+  "budget": null,
+  "funding": null,
+  "errors": []
+}

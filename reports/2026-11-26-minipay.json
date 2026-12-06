@@ -11,17 +11,12 @@
     "total": 21,
     "parts": {
       "github": 0,
-      "hackerNews": 0,
       "x": 21,
-      "reddit": 0
+      "reddit": 0,
+      "hackerNews": 0
     }
   },
   "github": null,
-  "hackerNews": {
-    "stories": 0,
-    "points": 0,
-    "top": []
-  },
   "x": {
     "ok": true,
     "returned": 20,

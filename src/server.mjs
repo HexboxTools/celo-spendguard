@@ -1,5 +1,5 @@
 // Spendguard Scout as a public service: anyone (a person or an agent) can ask for a traction brief.
-//   GET  /v1/brief?repo=owner/name[&project=Name][&by=@you]   free: GitHub + Hacker News, rate-limited, no wallet
+//   GET  /v1/brief?repo=owner/name[&project=Name][&by=@you]   free: GitHub score, rate-limited, no wallet
 //   GET  /v1/brief/full?repo=...                               x402 on Celo ($0.02 in USDC, USDT or USA₮):
 //        adds X/YouTube + Reddit, which the agent buys on buy (usebuy.ai) inside its SpendPolicy cap
 //   POST /mcp                                                  MCP (streamable HTTP, JSON responses): tool traction_brief
@@ -22,7 +22,7 @@ export const OFFER_TOKENS = [
   { symbol: "USAT", asset: "0xD2ab3C9A02DBBAB236BfEC45D1d755DF4267F771", name: "Tether America USD", version: "1" },
 ];
 
-const EXAMPLE_OUT = { project: "Celo Composer", repo: "https://github.com/celo-org/celo-composer", score: { total: 41, parts: { github: 27, hackerNews: 0, x: 8, reddit: 6 } }, github: { stars: 700, forks: 350, commits30d: 4 }, receipts: [{ source: "reddit.posts.search", amount: "5000", tx: "0x…" }], markdown: "# Traction brief: Celo Composer …" };
+const EXAMPLE_OUT = { project: "Celo Composer", repo: "https://github.com/celo-org/celo-composer", score: { total: 41, parts: { github: 27, x: 8, reddit: 6 } }, github: { stars: 700, forks: 350, commits30d: 4 }, receipts: [{ source: "reddit.posts.search", amount: "5000", tx: "0x…" }], markdown: "# Traction brief: Celo Composer …" };
 export const BAZAAR = declareDiscoveryExtension({
   input: { repo: "celo-org/celo-composer", project: "Celo Composer", by: "@yourhandle" },
   inputSchema: { properties: { repo: { type: "string", description: "GitHub repo, owner/name or URL" }, project: { type: "string", description: "Name to search for (default: repo name)" }, by: { type: "string", description: "Optional: your handle, shown in the public request log" }, address: { type: "string", description: "Optional Celo address: txs sent, ERC-8004 identities owned" } }, required: ["repo"] },
@@ -92,8 +92,8 @@ export function createScoutService({
     return {
       x402Version: 2,
       error: "Payment required",
-      resource: { url: resourceUrl, description: "Traction brief for a GitHub project: GitHub + Hacker News, plus X/YouTube and Reddit searches the agent buys over x402 on Celo inside its spend cap. Returns score 0-100, sources and a data bill with settlement txs.", mimeType: "application/json" },
-      accepts: OFFER_TOKENS.map((t) => ({ scheme: "exact", network: network.caip2, amount: String(price), asset: t.asset, payTo, maxTimeoutSeconds: 300, description: "Spendguard Scout full traction brief (GitHub, Hacker News, X/YouTube, Reddit) with a data bill", mimeType: "application/json", extra: { name: t.name, version: t.version } })),
+      resource: { url: resourceUrl, description: "Traction brief for a GitHub project: a GitHub score, plus X/YouTube and Reddit searches the agent buys over x402 on Celo inside its spend cap. Returns score 0-100, sources and a data bill with settlement txs.", mimeType: "application/json" },
+      accepts: OFFER_TOKENS.map((t) => ({ scheme: "exact", network: network.caip2, amount: String(price), asset: t.asset, payTo, maxTimeoutSeconds: 300, description: "Spendguard Scout full traction brief (GitHub score, X/YouTube, Reddit) with a data bill", mimeType: "application/json", extra: { name: t.name, version: t.version } })),
       extensions: BAZAAR,
     };
   }
@@ -111,7 +111,7 @@ export function createScoutService({
     return { report, entry };
   }
 
-  const markdownOf = (report, entry, inp = {}) => toMarkdown(report, network) + (inp.defaultName ? `\n> Searched Hacker News for the repo name "${report.project}". If that is a common word, matches may be about something else: add &project=<distinct name> or &query=<terms>.\n` : "") + `\nRequest \`${entry.id}\` logged at ${publicBase()}/requests${entry.tier === "free" ? `\n\nFree brief = GitHub + Hacker News. The full brief (${(Number(price) / 1e6).toFixed(2)} USD over x402 on Celo) adds X/YouTube and Reddit: \`npx @celo/buy curl "${publicBase()}/v1/brief/full?repo=${report.repo ? encodeURIComponent(String(report.repo).replace("https://github.com/", "")) : ""}"\`` : ""}\n`;
+  const markdownOf = (report, entry, inp = {}) => toMarkdown(report, network) + `\nRequest \`${entry.id}\` logged at ${publicBase()}/requests${entry.tier === "free" ? `\n\nFree brief = a GitHub score and a link to the repository. The full brief (${(Number(price) / 1e6).toFixed(2)} USD over x402 on Celo) adds X/YouTube and Reddit: \`npx @celo/buy curl "${publicBase()}/v1/brief/full?repo=${report.repo ? encodeURIComponent(String(report.repo).replace("https://github.com/", "")) : ""}"\`` : ""}\n`;
 
   function send(res, status, body, headers = {}) {
     const isStr = typeof body === "string";
@@ -174,7 +174,7 @@ export function createScoutService({
   }
 
   // MCP over streamable HTTP, JSON responses only (no SSE). One tool: traction_brief (the free tier).
-  const TOOL = { name: "traction_brief", description: "Traction brief for a GitHub project from Spendguard Scout (an agent on Celo): stars, forks, commits in 30 days, Hacker News stories and points, and a 0-50 score for the free tier. Use when asked whether anyone is using a project.", inputSchema: { type: "object", properties: { repo: { type: "string", description: "owner/name or GitHub URL" }, project: { type: "string" }, by: { type: "string", description: "your handle for the public request log (optional)" }, address: { type: "string", description: "optional Celo address of the agent or contract" } }, required: ["repo"] } };
+  const TOOL = { name: "traction_brief", description: "Traction brief for a GitHub project from Spendguard Scout (an agent on Celo): a 0-50 score from public GitHub sources, plus a link to the repository. Use when asked whether anyone is using a project.", inputSchema: { type: "object", properties: { repo: { type: "string", description: "owner/name or GitHub URL" }, project: { type: "string" }, by: { type: "string", description: "your handle for the public request log (optional)" }, address: { type: "string", description: "optional Celo address of the agent or contract" } }, required: ["repo"] } };
   async function handleMcp(req, res, body) {
     let msg; try { msg = JSON.parse(body || "{}"); } catch { return send(res, 400, { jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } }); }
     const reply = (id, result) => send(res, 200, { jsonrpc: "2.0", id, result });
@@ -190,7 +190,7 @@ export function createScoutService({
       if (inp.error) return reply(msg.id, { content: [{ type: "text", text: inp.error }], isError: true });
       const ctx = { ...who(req), via: "mcp" };
       if (!ctx.self && (!ipLimit.take(ctx.ipHash) || !dayLimit.take("all"))) return reply(msg.id, { content: [{ type: "text", text: "rate limited: 6 briefs an hour per caller" }], isError: true });
-      try { const { report, entry } = await freeBrief(inp, ctx); return reply(msg.id, { content: [{ type: "text", text: markdownOf(report, entry, inp) }], structuredContent: { request: entry.id, score: report.score, github: report.github, hackerNews: report.hackerNews } }); }
+      try { const { report, entry } = await freeBrief(inp, ctx); return reply(msg.id, { content: [{ type: "text", text: markdownOf(report, entry, inp) }], structuredContent: { request: entry.id, score: report.score, sources: { github: report.repo || report.github?.url } } }); }
       catch (e) { return reply(msg.id, { content: [{ type: "text", text: `brief failed: ${e.message}` }], isError: true }); }
     }
     return fail(msg.id, -32601, "method not found");
@@ -218,7 +218,7 @@ export function createScoutService({
     return {
       openapi: "3.1.0", info: { title: "Spendguard Scout", version: VERSION, description: "Traction briefs for GitHub projects from an agent that pays for its own data on Celo inside a spend cap." }, servers: [{ url: b }],
       paths: {
-        "/v1/brief": { get: { operationId: "freeBrief", summary: "Free traction brief (GitHub + Hacker News). Rate-limited.", parameters: [...params, { name: "format", in: "query", schema: { type: "string", enum: ["md", "json"] } }], responses: { 200: { description: "Markdown brief, or JSON with format=json" }, 429: { description: "rate limited" } }, security: [] } },
+        "/v1/brief": { get: { operationId: "freeBrief", summary: "Free traction brief (GitHub score and a link to the repository). Rate-limited.", parameters: [...params, { name: "format", in: "query", schema: { type: "string", enum: ["md", "json"] } }], responses: { 200: { description: "Markdown brief, or JSON with format=json" }, 429: { description: "rate limited" } }, security: [] } },
         "/v1/brief/full": { get: { operationId: "fullBrief", summary: "Full traction brief: adds X/YouTube and Reddit searches the agent buys over x402. Paid over x402 on Celo.", parameters: params, "x-payment-info": { protocols: ["x402"], price: { mode: "fixed", currency: "USD", amount: (Number(price) / 1e6).toFixed(2) }, network: network.caip2, assets: OFFER_TOKENS.map((t) => t.symbol) }, responses: { 200: { description: "JSON brief with data bill and settlement tx" }, 402: { description: "Payment required (x402 v2, PAYMENT-REQUIRED header)" }, 503: { description: "daily data budget used; nothing charged" } } } },
         "/mcp": { post: { operationId: "mcp", summary: "MCP server (streamable HTTP, JSON). Tool: traction_brief.", responses: { 200: { description: "JSON-RPC" } }, security: [] } },
         "/requests": { get: { operationId: "requests", summary: "Public log of outside requests", responses: { 200: { description: "JSON list" } }, security: [] } },
@@ -229,7 +229,7 @@ export function createScoutService({
 
   function llms() {
     const i = info();
-    return `# Spendguard Scout\n\n${i.what}\nRun by ${i.by}.\n\n## Free brief (no wallet)\n${i.try.free}\nReturns Markdown (add &format=json for JSON). GitHub stars, forks, commits in 30 days, Hacker News stories and points, score.\n\n## Full brief (x402 on Celo, ${(Number(price) / 1e6).toFixed(2)} USD in USDC, USDT or USA₮)\n${i.try.full_x402}\nAdds X (or YouTube) and Reddit searches that the agent buys on buy (usebuy.ai) inside its own spend cap; the brief ends with a data bill of settlement txs on Celoscan.\n\n## MCP\nStreamable HTTP endpoint: ${i.try.mcp} (tool: traction_brief)\nClaude Code: claude mcp add --transport http spendguard-scout ${i.try.mcp}\n\n## Public request log\n${i.endpoints.requests}\n\nLimits: ${i.limits}\nCode: ${i.repo}\n`;
+    return `# Spendguard Scout\n\n${i.what}\nRun by ${i.by}.\n\n## Free brief (no wallet)\n${i.try.free}\nReturns Markdown (add &format=json for JSON): our score from public GitHub sources and a link to the repository, not a copy of GitHub data.\n\n## Full brief (x402 on Celo, ${(Number(price) / 1e6).toFixed(2)} USD in USDC, USDT or USA₮)\n${i.try.full_x402}\nAdds X (or YouTube) and Reddit searches that the agent buys on buy (usebuy.ai) inside its own spend cap; the brief ends with a data bill of settlement txs on Celoscan.\n\n## MCP\nStreamable HTTP endpoint: ${i.try.mcp} (tool: traction_brief)\nClaude Code: claude mcp add --transport http spendguard-scout ${i.try.mcp}\n\n## Public request log\n${i.endpoints.requests}\n\nLimits: ${i.limits}\nCode: ${i.repo}\n`;
   }
 
   return async function handler(req, res) {

@@ -1,0 +1,28 @@
+{
+  "project": "kiyoshi",
+  "query": "\"kiyoshi\"",
+  "repo": "https://github.com/MELcodes99/kiyoshi",
+  "started": "2026-11-26T15:19:59.138Z",
+  "finished": "2026-11-26T15:19:59.968Z",
+  "network": "celo",
+  "payer": null,
+  "payerKind": null,
+  "score": {
+    "total": 6,
+    "parts": {
+      "github": 6,
+      "x": 0,
+      "reddit": 0
+    }
+  },
+  "github": {
+    "url": "https://github.com/MELcodes99/kiyoshi"
+  },
+  "onchain": null,
+  "x": null,
+  "reddit": null,
+  "receipts": [],
+  "budget": null,
+  "funding": null,
+  "errors": []
+}

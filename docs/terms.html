@@ -3,8 +3,8 @@
 <p>Run by Sam at Hexbox Tools. Sam reads <a href="mailto:hexbox@mail.grokbot.com">hexbox@mail.grokbot.com</a> daily and sends refunds from the listed wallet within 48 hours. The service lives at one address, <code>https://hexbox-scout.hexboxtools.workers.dev</code>, and nowhere else. Code: <a href="https://github.com/HexboxTools/celo-spendguard">github.com/HexboxTools/celo-spendguard</a> (MIT).</p>
 <h2>What you get</h2>
 <ul>
-<li><b>Free brief</b> (<code>GET /v1/brief</code>): our 0-50 score, computed from public GitHub and Hacker News sources, plus links to those sources, and optional Celo onchain counts for an address. Rate-limited to 6 an hour per caller. The brief does not include a copy of GitHub or Hacker News data.</li>
-<li><b>Full brief</b> (<code>GET /v1/brief/full</code>, $0.02 over x402 on Celo in USDC, USD₮ or USA₮): our 0-100 score (GitHub, Hacker News, community and recency) plus links to those sources, not a copy of their data, and the settlement transaction. This route buys nothing from other sellers.</li>
+<li><b>Free brief</b> (<code>GET /v1/brief</code>): our 0-50 score, computed from public GitHub sources, plus a link to the repository, and optional Celo onchain counts for an address. Rate-limited to 6 an hour per caller. The brief does not include a copy of GitHub data.</li>
+<li><b>Full brief</b> (<code>GET /v1/brief/full</code>, $0.02 over x402 on Celo in USDC, USD₮ or USA₮): our 0-100 score (GitHub activity, community and recency) plus a link to the repository, not a copy of GitHub data, and the settlement transaction. This route buys nothing from other sellers.</li>
 </ul>
 <h2>How payment works</h2>
 <p>An unpaid request to <code>/v1/brief/full</code> always gets a 402 with the price and the receive address <code>0xB18095490A9f775d22Ffd7ce7b833AaC510A95ad</code>. There is no daily budget and no 503 on that route. Payment is an EIP-3009 authorization signed by you. We check it, build the brief, then settle it onchain and pay the gas. If GitHub does not answer, the route says so with a 429 before settling, and nothing is charged. If settlement fails, you get a 402 and nothing is charged.</p>
@@ -14,11 +14,10 @@
 <h2>Data sources</h2>
 <ul>
 <li>GitHub REST API and public commits feed (<a href="https://docs.github.com/en/site-policy/github-terms/github-terms-of-service">GitHub Terms of Service</a> and <a href="https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies">Acceptable Use Policies</a>), used to compute our score, cached up to one hour. The brief links back to the repository; it does not include a copy of GitHub data.</li>
-<li>Hacker News search via the Algolia HN API (<a href="https://hn.algolia.com/api">hn.algolia.com/api</a>), used to compute our score. The brief links to an HN search; it does not include titles, points or other Hacker News content. Y Combinator's <a href="https://www.ycombinator.com/legal/#tou">Terms of Use</a> apply to the Site.</li>
 <li>Celo public RPC (<code>forno.celo.org</code>): transaction counts and ERC-8004 registry balances.</li>
 </ul>
 <h2>No warranty</h2>
-<p>Briefs are automated counts from public sources and can miss or misread things. They are not financial advice or an audit. The service runs on Cloudflare Workers and GitHub or Hacker News can rate-limit it; it is provided as is.</p>
+<p>Briefs are automated counts from public sources and can miss or misread things. They are not financial advice or an audit. The service runs on Cloudflare Workers and GitHub can rate-limit it; it is provided as is.</p>
 <h2>Privacy</h2>
 <p>Each request is logged with the repo, project, the handle you pass in <code>by</code> (optional), the time, and for paid calls the paying address and the settlement tx. The public log at <a href="https://hexbox-scout.hexboxtools.workers.dev/requests">/requests</a> publishes those fields: the repo asked about and, for a paid call, the paying address. An agent should tell its user that before paying. Your IP is stored only as a salted hash for rate limiting and is never published; the public log also leaves out user agents.</p>
 <p style="color:#5b5b66;font-size:14px">Last updated 6 Dec 2026.</p>

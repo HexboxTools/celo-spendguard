@@ -11,25 +11,13 @@
     "total": 9,
     "parts": {
       "github": 9,
-      "hackerNews": 0,
       "x": 0,
-      "reddit": 0
+      "reddit": 0,
+      "hackerNews": 0
     }
   },
   "github": {
-    "url": "https://github.com/celo-org/mondeto",
-    "stars": 1,
-    "forks": 2,
-    "openIssues": 8,
-    "pushedAt": "2026-11-25T22:33:54Z",
-    "createdAt": "2026-03-18T00:49:04Z",
-    "commits30d": 15,
-    "description": null
-  },
-  "hackerNews": {
-    "stories": 0,
-    "points": 0,
-    "top": []
+    "url": "https://github.com/celo-org/mondeto"
   },
   "onchain": null,
   "x": null,

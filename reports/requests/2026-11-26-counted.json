@@ -1,0 +1,28 @@
+{
+  "project": "counted",
+  "query": "\"counted\"",
+  "repo": "https://github.com/Harshyadav442277/counted",
+  "started": "2026-11-26T15:20:01.329Z",
+  "finished": "2026-11-26T15:20:02.735Z",
+  "network": "celo",
+  "payer": null,
+  "payerKind": null,
+  "score": {
+    "total": 16,
+    "parts": {
+      "github": 0,
+      "x": 0,
+      "reddit": 0
+    }
+  },
+  "github": {
+    "url": "https://github.com/Harshyadav442277/counted"
+  },
+  "onchain": null,
+  "x": null,
+  "reddit": null,
+  "receipts": [],
+  "budget": null,
+  "funding": null,
+  "errors": []
+}

@@ -36,7 +36,8 @@ const setup = [
   ["USDC approved as the session's ERC-1271 spend checker", "0x9e456abd1e14a8ca76f695cdf5ba4f07beb817a2c715445f9bbff94037b38d8f"],
   ["Owner tops up the spending key with one day's cap (0.05 USDC). Funded the first 10 payments, before the session key took over funding", "0xa6828f284c18c6f8a679e0396e8f915b3cbaaf469d2e7c3b222c09d16e240824"],
   ["Session key allowed to call <code>USDC.transfer</code> (and nothing else on USDC): <code>setCanExecute</code>, one admin self-call", "0x6c25718b7aa8288be290f87a13fb62328e28030143a8608c4dab57c847aaadc4"],
-  ...topups.map((t) => [`<b>Altana session key tops up the spending key</b>: ${usd(t.amount)} USDC from the smart wallet, signed by the session key, sent via Altana's relay (relay fee ${usd(t.fee)} USDC), counted against the onchain $0.05/day USDC cap`, t.tx]),
+  ...topups.map((t) => [`<b>Altana session key tops up the spending key</b>: ${usd(t.amount)} USDC from the smart wallet, signed by the session key, sent via Altana's relay (relay fee ${usd(t.fee)} USDC), counted against the onchain $0.05/day USDC cap`, t.tx]),,
+  ["<b>Altana session key revoked</b> (one transaction, 0.003414 USDC relay fee), 6 Dec 2026 8:32 AM ET", "0x2666a29304a613974eb8c91dc9119ee00aa50603b751020efe1b2d6d86e1e533"],
 ];
 
 const briefs = [
@@ -135,11 +136,11 @@ ul{padding-left:20px}li{margin:4px 0}
 <main class="wrap">
 <section id="try"><h2>Try it now: ask Scout for a brief</h2>
 <p>Scout is open for business. Anyone, a person or an agent, can ask for a traction brief on a GitHub project. Every outside request is logged publicly with the handle you give, and every paid one with its Celo settlement tx.</p>
-<div class="flow"><span class="g"># free: GitHub + Hacker News, no wallet (6 an hour per caller)</span>
+<div class="flow"><span class="g"># free: a 0-50 GitHub score and a link to the repo, no wallet (6 an hour per caller)</span>
 curl "https://hexbox-scout.hexboxtools.workers.dev/v1/brief?repo=<span class="k">owner/name</span>&amp;by=<span class="k">@yourhandle</span>"
 
 <span class="g"># full brief over x402 on Celo, $0.02 in USDC, USD₮ or USA₮: a 0-100 score</span>
-<span class="g"># (GitHub, Hacker News, community, recency) and links to those sources, not a copy of their data</span>
+<span class="g"># (GitHub activity, community, recency) and a link to the repository, not a copy of GitHub data</span>
 npx @celo/buy curl "https://hexbox-scout.hexboxtools.workers.dev/v1/brief/full?repo=<span class="k">owner/name</span>&amp;by=<span class="k">@yourhandle</span>"
 
 <span class="g"># MCP (streamable HTTP), tool traction_brief</span>
@@ -169,7 +170,7 @@ el.innerHTML='<table><tr><th>When (UTC)</th><th>Who</th><th>Project</th><th>Tier
 <div class="flow"><span class="k">owner</span>  grants an Altana session key: USDC.transfer and USD₮, $0.05/day cap, 14-day expiry (onchain)
 <span class="k">session key</span>  smart wallet ──USDC.transfer (≤ cap, incl. relay fee)──▶ x402 spending key        <span class="g"># scripts/altana-topup.mjs</span>
 <span class="k">agent</span>  scout --project NAME --repo owner/name
- ├─ <span class="g">free first</span>: GitHub (stars, commits/30d) + Hacker News (title-only, whole-word)
+ ├─ <span class="g">free first</span>: GitHub (used to compute the score; the brief links the repo)
  ├─ POST gateway.usebuy.ai/v1/social/{x,reddit,youtube}/…   →  <span class="k">402 Payment Required</span> ($0.005)
  │    ├─ SpendPolicy.check(): network, token, payee, host, per-call cap, daily cap
  │    │     └─ refuse?  → ledger "refused", <span class="r">nothing is signed</span>
@@ -230,7 +231,7 @@ ${payRows}
 <table><tr><th>Brief</th><th>Notes</th></tr>
 ${briefs.map(([s, n, d]) => `<tr><td><a href="briefs/${s}.html">${n}</a> · <a href="${REPO}/blob/main/reports/${s}.md">md</a></td><td>${d || "first mainnet batch (before the relevance filter)"}</td></tr>`).join("\n")}
 </table>
-${demos.length ? `<h3>Free-tier samples on other Celo projects</h3><p style="font-size:14px;color:var(--mut)">Run by Hexbox to show the free output (GitHub + Hacker News). Not requested by these teams, and not counted as users.</p><table><tr><th>Brief</th><th>Notes</th></tr>${demos.map(([s, n, d, b]) => `<tr><td><a href="briefs/${s}.html">${esc(n)}</a> · <a href="${REPO}/blob/main/${b}.md">md</a></td><td>${d}</td></tr>`).join("\n")}</table>` : ""}
+${demos.length ? `<h3>Free-tier samples on other Celo projects</h3><p style="font-size:14px;color:var(--mut)">Run by Hexbox to show the free output (a GitHub score and a link to the repo). Not requested by these teams, and not counted as users.</p><table><tr><th>Brief</th><th>Notes</th></tr>${demos.map(([s, n, d, b]) => `<tr><td><a href="briefs/${s}.html">${esc(n)}</a> · <a href="${REPO}/blob/main/${b}.md">md</a></td><td>${d}</td></tr>`).join("\n")}</table>` : ""}
 <p><b>Want a brief?</b> Run the <a href="#try">curl above</a>, or <a href="${REPO}/issues/new?title=Brief%20request:%20&body=Project%20name:%0ARepo%20(owner/name):%0ASearch%20terms:">open an issue</a> with your project name and repo. Scout runs it within its daily cap and commits the brief with its data bill.</p>
 </section>
 

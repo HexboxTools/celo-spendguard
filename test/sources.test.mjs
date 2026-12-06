@@ -27,7 +27,7 @@ test("parseRepo", () => {
 });
 test("score stays within 0..100", () => {
   assert.equal(score({}).total, 0);
-  const s = score({ gh: { stars: 1e6, commits30d: 1e4 }, hn: { points: 1e6 }, x: { ok: true, count: 1e4, engagement: 1e7 }, reddit: { ok: true, count: 1e4, score: 1e7 } });
+  const s = score({ gh: { stars: 1e6, commits30d: 1e4 }, x: { ok: true, count: 1e4, engagement: 1e7 }, reddit: { ok: true, count: 1e4, score: 1e7 } });
   assert.equal(s.total, 100);
 });
 test("relevance filter drops loose matches that never mention the project keyword", async () => {

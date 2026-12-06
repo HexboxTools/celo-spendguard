@@ -11,25 +11,13 @@
     "total": 6,
     "parts": {
       "github": 6,
-      "hackerNews": 0,
       "x": 0,
-      "reddit": 0
+      "reddit": 0,
+      "hackerNews": 0
     }
   },
   "github": {
-    "url": "https://github.com/mento-protocol/mento-core",
-    "stars": 11,
-    "forks": 16,
-    "openIssues": 3,
-    "pushedAt": "2026-07-24T14:57:23Z",
-    "createdAt": "2022-08-18T16:23:28Z",
-    "commits30d": 0,
-    "description": "Core smart contracts of the Mento protocol."
-  },
-  "hackerNews": {
-    "stories": 0,
-    "points": 0,
-    "top": []
+    "url": "https://github.com/mento-protocol/mento-core"
   },
   "x": {
     "ok": true,

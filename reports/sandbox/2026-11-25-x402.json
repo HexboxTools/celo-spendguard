@@ -11,47 +11,13 @@
     "total": 79,
     "parts": {
       "github": 30,
-      "hackerNews": 11,
       "x": 29,
-      "reddit": 9
+      "reddit": 9,
+      "hackerNews": 11
     }
   },
   "github": {
-    "url": "https://github.com/x402-foundation/x402",
-    "stars": 6826,
-    "forks": 2323,
-    "openIssues": 897,
-    "pushedAt": "2026-11-25T12:26:43Z",
-    "createdAt": "2025-02-21T01:17:52Z",
-    "commits30d": 100,
-    "description": "A payments protocol for the internet. Built on HTTP."
-  },
-  "hackerNews": {
-    "stories": 77,
-    "points": 48,
-    "top": [
-      {
-        "title": "Show HN: AgentBudget – Real-time dollar budgets for AI agents",
-        "points": 7,
-        "comments": 8,
-        "url": "https://news.ycombinator.com/item?id=47133305",
-        "at": "2026-02-24T05:46:17Z"
-      },
-      {
-        "title": "I analyzed all 14,865 listings in Coinbase's x402 agent-payment registry",
-        "points": 4,
-        "comments": 0,
-        "url": "https://news.ycombinator.com/item?id=49084398",
-        "at": "2026-07-28T14:25:07Z"
-      },
-      {
-        "title": "Show HN: Tilde Pay – Give your AI agent a bank account to pay for things",
-        "points": 4,
-        "comments": 6,
-        "url": "https://news.ycombinator.com/item?id=49070028",
-        "at": "2026-07-27T14:13:55Z"
-      }
-    ]
+    "url": "https://github.com/x402-foundation/x402"
   },
   "x": {
     "ok": true,

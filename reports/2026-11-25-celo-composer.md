@@ -2,12 +2,10 @@
 
 Checked 2026-11-25 23:01 UTC. Score **17/100** (GitHub 17/30, Hacker News 0/20, Social 0/30, Reddit 0/20).
 
-- **GitHub** [https://github.com/celo-org/celo-composer](https://github.com/celo-org/celo-composer): 189 stars, 189 forks, 6 commits in 30 days, last push 2026-11-24.
-- **Hacker News** (12 months): 0 stories, 0 points.
+- **GitHub:** [https://github.com/celo-org/celo-composer](https://github.com/celo-org/celo-composer)
+
 - **YouTube** (X search failed upstream, unpaid): 0 of 0 matching videos (of 20 returned) from the last few weeks, 0 views on those.
 - **Reddit**: not bought (refused by the spend policy: daily cap 50000 would be passed (spent 50000, asks 5000)).
-
-> Hacker News (free) re-counted after the live run with the title-only, whole-word filter; the first count matched unrelated stories. Paid data and settlement txs unchanged.
 
 ## Data bill
 

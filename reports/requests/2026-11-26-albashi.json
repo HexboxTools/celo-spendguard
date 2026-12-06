@@ -1,0 +1,28 @@
+{
+  "project": "albashi",
+  "query": "\"albashi\"",
+  "repo": "https://github.com/emmanuelist/albashi",
+  "started": "2026-11-26T15:19:57.099Z",
+  "finished": "2026-11-26T15:19:57.975Z",
+  "network": "celo",
+  "payer": null,
+  "payerKind": null,
+  "score": {
+    "total": 11,
+    "parts": {
+      "github": 11,
+      "x": 0,
+      "reddit": 0
+    }
+  },
+  "github": {
+    "url": "https://github.com/emmanuelist/albashi"
+  },
+  "onchain": null,
+  "x": null,
+  "reddit": null,
+  "receipts": [],
+  "budget": null,
+  "funding": null,
+  "errors": []
+}

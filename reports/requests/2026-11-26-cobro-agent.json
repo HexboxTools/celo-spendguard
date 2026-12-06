@@ -1,0 +1,28 @@
+{
+  "project": "cobro-agent",
+  "query": "\"cobro-agent\"",
+  "repo": "https://github.com/hms1499/cobro-agent",
+  "started": "2026-11-26T15:20:00.156Z",
+  "finished": "2026-11-26T15:20:01.105Z",
+  "network": "celo",
+  "payer": null,
+  "payerKind": null,
+  "score": {
+    "total": 10,
+    "parts": {
+      "github": 10,
+      "x": 0,
+      "reddit": 0
+    }
+  },
+  "github": {
+    "url": "https://github.com/hms1499/cobro-agent"
+  },
+  "onchain": null,
+  "x": null,
+  "reddit": null,
+  "receipts": [],
+  "budget": null,
+  "funding": null,
+  "errors": []
+}

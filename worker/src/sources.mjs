@@ -1,4 +1,4 @@
-// Free public sources, called straight from the Worker: GitHub REST and the Hacker News Algolia API.
+// Free public sources, called straight from the Worker: GitHub REST and, optionally, the Celo public RPC.
 // GitHub answers are cached in KV (fresh for an hour, kept a week as a stale fallback) because
 // unauthenticated GitHub calls from a shared Cloudflare address are rate limited.
 const UA = { "user-agent": "spendguard-scout (+https://github.com/HexboxTools/celo-spendguard)", accept: "application/vnd.github+json" };
@@ -7,18 +7,6 @@ export function parseRepo(s) {
   if (!s) return null;
   const m = String(s).match(/github\.com\/([^/\s]+)\/([^/\s#?]+)/i) || String(s).match(/^([\w.-]+)\/([\w.-]+)$/);
   return m ? { owner: m[1], repo: m[2].replace(/\.git$/, "") } : null;
-}
-
-const STOP = new Set(["the", "and", "for", "with", "protocol", "payments", "agents", "agent", "network", "app"]);
-export function keyTerm(query) {
-  const w = String(query).replace(/["'()]/g, " ").toLowerCase().split(/\s+/).filter((x) => x.length >= 3 && !STOP.has(x));
-  return w[0] || null;
-}
-export function mentions(text, query) {
-  const k = keyTerm(query);
-  if (!k) return true;
-  const esc = k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(^|[^a-z0-9])${esc}([^a-z0-9]|$)`, "i").test(String(text));
 }
 
 async function getJson(url, f, headers = {}, ms = 8000) {
@@ -77,20 +65,6 @@ export async function githubStats(repoRef, { f = fetch, kv = null, token = null,
   return { ...out.data, ...(out.stale ? { stale: true, staleAt: out.staleAt } : {}) };
 }
 
-export async function hnMentions(query, { f = fetch, days = 365, repoUrl = null, kv = null } = {}) {
-  const since = Math.floor(Date.now() / 1000) - days * 86400;
-  const q = async (term, attr) => (await getJson(`https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(term)}&tags=story&restrictSearchableAttributes=${attr}&typoTolerance=false&numericFilters=created_at_i>${since}&hitsPerPage=50`, f)).hits || [];
-  const out = await cached(kv, `hn:${repoUrl ? "u" : "t"}:${query}|${repoUrl || ""}`.toLowerCase().slice(0, 450), 3600e3, async () => {
-    // Title-only, no typo tolerance, then a whole-word check: "Celo" must not match "Cello".
-    const byTitle = (await q(query, "title")).filter((h) => mentions(h.title || "", query));
-    const byUrl = repoUrl ? (await q(repoUrl.replace(/^https?:\/\//, ""), "url").catch(() => [])).filter((h) => String(h.url || "").toLowerCase().includes(repoUrl.replace(/^https?:\/\//, "").toLowerCase())) : [];
-    const seen = new Set();
-    const hits = [...byTitle, ...byUrl].filter((h) => !seen.has(h.objectID) && seen.add(h.objectID)).map((h) => ({ title: h.title, points: h.points || 0, comments: h.num_comments || 0, url: `https://news.ycombinator.com/item?id=${h.objectID}`, at: h.created_at }));
-    return { stories: hits.length, points: hits.reduce((s, h) => s + h.points, 0), comments: hits.reduce((s, h) => s + h.comments, 0), linkingToRepo: byUrl.length, top: hits.sort((a, b) => b.points - a.points).slice(0, 3) };
-  });
-  return out.data;
-}
-
 export async function celoOnchain(address, { rpc = "https://forno.celo.org", registry = "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432", f = fetch } = {}) {
   if (!/^0x[0-9a-fA-F]{40}$/.test(String(address || ""))) return null;
   const call = async (method, params) => {
@@ -109,10 +83,9 @@ export async function celoOnchain(address, { rpc = "https://forno.celo.org", reg
 }
 
 const lg = (v, k) => Math.min(1, Math.log10(1 + (v || 0)) / k);
-export function score({ gh, hn }, full = false) {
+export function score({ gh }, full = false) {
   const parts = {
-    github: gh ? 30 * (0.6 * lg(gh.stars, 3.5) + 0.4 * lg(gh.commits30d, 2)) : 0,
-    hackerNews: hn ? 20 * lg(hn.points, 3) : 0,
+    github: gh ? 50 * (0.6 * lg(gh.stars, 3.5) + 0.4 * lg(gh.commits30d, 2)) : 0,
   };
   if (full) {
     const days = gh?.pushedAt ? (Date.now() - Date.parse(gh.pushedAt)) / 86400e3 : 9999;
@@ -128,21 +101,18 @@ export async function runBrief({ project, repo, query, address, full = false, f 
   const q = query || `"${project}"`;
   const errors = [];
   const started = new Date().toISOString();
-  const [gh, hn, onchain] = await Promise.all([
+  const [gh, onchain] = await Promise.all([
     repo ? githubStats(repo, { f, kv, token, full }).catch((e) => (errors.push(`github: ${e.message}`), null)) : null,
-    hnMentions(q, { f, kv, repoUrl: full && repo ? `https://github.com/${repo}` : null }).catch((e) => (errors.push(`hn: ${e.message}`), null)),
     address ? celoOnchain(address, { f, rpc }).catch((e) => (errors.push(`onchain: ${e.message}`), null)) : null,
   ]);
-  const s = score({ gh, hn }, full);
-  return { project, query: q, repo: gh?.url || (repo ? `https://github.com/${repo}` : null), tier: full ? "full" : "free", started, finished: new Date().toISOString(), score: s, github: gh, hackerNews: hn, onchain, errors };
+  const s = score({ gh }, full);
+  return { project, query: q, repo: gh?.url || (repo ? `https://github.com/${repo}` : null), tier: full ? "full" : "free", started, finished: new Date().toISOString(), score: s, github: gh, onchain, errors };
 }
 
-// What we send to a caller: our score and links back to the public sources, not a copy of GitHub or HN data.
+// What we send to a caller: our score and a link back to the repository, not a copy of GitHub data.
 export function toPublic(r) {
-  const hnQ = (r.query || r.project || "").replace(/^"|"$/g, "");
   const sources = {
     github: r.repo || r.github?.url || null,
-    hackerNews: `https://hn.algolia.com/?query=${encodeURIComponent(hnQ)}&type=story`,
   };
   if (r.onchain?.explorer) sources.onchain = r.onchain.explorer;
   return {
@@ -155,12 +125,11 @@ export function toPublic(r) {
 export function toMarkdown(r) {
   const p = r.score.parts;
   const L = [`# Traction brief: ${r.project}`, "", r.tier === "free"
-    ? `Checked ${r.finished.slice(0, 16).replace("T", " ")} UTC. Free tier score **${r.score.total}/50** (GitHub ${p.github}/30, Hacker News ${p.hackerNews}/20; community and recency are in the full brief).`
-    : `Checked ${r.finished.slice(0, 16).replace("T", " ")} UTC. Score **${r.score.total}/100** (GitHub ${p.github}/30, Hacker News ${p.hackerNews}/20, Community ${p.community}/30, Recency ${p.recency}/20).`, "",
-    "This brief is our score, plus links to the public sources. It does not include a copy of GitHub or Hacker News data.", ""];
+    ? `Checked ${r.finished.slice(0, 16).replace("T", " ")} UTC. Free tier score **${r.score.total}/50** (GitHub activity). Community and recency are in the full brief.`
+    : `Checked ${r.finished.slice(0, 16).replace("T", " ")} UTC. Score **${r.score.total}/100** (GitHub ${p.github}/50, Community ${p.community}/30, Recency ${p.recency}/20).`, "",
+    "This brief is our score, plus a link to the GitHub repository. It does not include a copy of GitHub data.", ""];
   const src = r.sources || {};
   if (src.github) L.push(`- **GitHub:** [${src.github}](${src.github})`);
-  if (src.hackerNews) L.push(`- **Hacker News search:** [${src.hackerNews}](${src.hackerNews})`);
   if (r.onchain) L.push(`- **Celo onchain** [\`${r.onchain.address.slice(0, 10)}…\`](${r.onchain.explorer}): ${r.onchain.txSent} transactions sent, ${r.onchain.erc8004Owned} ERC-8004 agent identit${r.onchain.erc8004Owned === 1 ? "y" : "ies"} owned${r.onchain.isContract ? " (contract)" : ""}. Not scored.`);
   else if (src.onchain) L.push(`- **Celo onchain:** [${src.onchain}](${src.onchain})`);
   if (r.errors?.length) L.push("", `Sources that failed this time: ${r.errors.join("; ")}.`);

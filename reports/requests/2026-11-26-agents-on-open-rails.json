@@ -1,0 +1,28 @@
+{
+  "project": "agents-on-open-rails",
+  "query": "\"agents-on-open-rails\"",
+  "repo": "https://github.com/facundogrilloucc/agents-on-open-rails",
+  "started": "2026-11-26T15:19:56.003Z",
+  "finished": "2026-11-26T15:19:56.930Z",
+  "network": "celo",
+  "payer": null,
+  "payerKind": null,
+  "score": {
+    "total": 8,
+    "parts": {
+      "github": 8,
+      "x": 0,
+      "reddit": 0
+    }
+  },
+  "github": {
+    "url": "https://github.com/facundogrilloucc/agents-on-open-rails"
+  },
+  "onchain": null,
+  "x": null,
+  "reddit": null,
+  "receipts": [],
+  "budget": null,
+  "funding": null,
+  "errors": []
+}

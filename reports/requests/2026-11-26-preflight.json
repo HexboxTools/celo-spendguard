@@ -1,0 +1,28 @@
+{
+  "project": "preflight",
+  "query": "\"preflight\"",
+  "repo": "https://github.com/bilgin-kocak/preflight",
+  "started": "2026-11-26T15:20:02.953Z",
+  "finished": "2026-11-26T15:20:04.053Z",
+  "network": "celo",
+  "payer": null,
+  "payerKind": null,
+  "score": {
+    "total": 10,
+    "parts": {
+      "github": 0,
+      "x": 0,
+      "reddit": 0
+    }
+  },
+  "github": {
+    "url": "https://github.com/bilgin-kocak/preflight"
+  },
+  "onchain": null,
+  "x": null,
+  "reddit": null,
+  "receipts": [],
+  "budget": null,
+  "funding": null,
+  "errors": []
+}

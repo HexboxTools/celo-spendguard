@@ -3,7 +3,7 @@ Spendguard Scout is open for business: ask it whether anyone is actually using a
 Free, no wallet:
 curl "https://hexbox-scout.hexboxtools.workers.dev/v1/brief?repo=owner/name&by=@you"
 
-You get a 0-50 traction score and links to the public GitHub and Hacker News sources, and (add &address=0x…) a link to a Celo address with its tx count and ERC-8004 identities.
+You get a 0-50 traction score from public GitHub sources and a link to the repository, and (add &address=0x…) a link to a Celo address with its tx count and ERC-8004 identities.
 
 The full brief is $0.02 over x402 on Celo (USDC, USD₮ or USA₮): a 0-100 score with its parts, plus the same source links and the settlement tx. It buys nothing from other sellers.
 

@@ -1,0 +1,28 @@
+{
+  "project": "Cobra",
+  "query": "\"Cobra\"",
+  "repo": "https://github.com/noegng/Cobra",
+  "started": "2026-11-26T15:20:05.292Z",
+  "finished": "2026-11-26T15:20:06.606Z",
+  "network": "celo",
+  "payer": null,
+  "payerKind": null,
+  "score": {
+    "total": 19,
+    "parts": {
+      "github": 12,
+      "x": 0,
+      "reddit": 0
+    }
+  },
+  "github": {
+    "url": "https://github.com/noegng/Cobra"
+  },
+  "onchain": null,
+  "x": null,
+  "reddit": null,
+  "receipts": [],
+  "budget": null,
+  "funding": null,
+  "errors": []
+}

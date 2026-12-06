@@ -1,0 +1,28 @@
+{
+  "project": "alle-ai-verify-celo",
+  "query": "\"alle-ai-verify-celo\"",
+  "repo": "https://github.com/Alle-AI/alle-ai-verify-celo",
+  "started": "2026-11-26T15:19:58.110Z",
+  "finished": "2026-11-26T15:19:58.998Z",
+  "network": "celo",
+  "payer": null,
+  "payerKind": null,
+  "score": {
+    "total": 7,
+    "parts": {
+      "github": 7,
+      "x": 0,
+      "reddit": 0
+    }
+  },
+  "github": {
+    "url": "https://github.com/Alle-AI/alle-ai-verify-celo"
+  },
+  "onchain": null,
+  "x": null,
+  "reddit": null,
+  "receipts": [],
+  "budget": null,
+  "funding": null,
+  "errors": []
+}

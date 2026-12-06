@@ -11,25 +11,13 @@
     "total": 34,
     "parts": {
       "github": 24,
-      "hackerNews": 0,
       "x": 0,
-      "reddit": 10
+      "reddit": 10,
+      "hackerNews": 0
     }
   },
   "github": {
-    "url": "https://github.com/selfxyz/self",
-    "stars": 1267,
-    "forks": 229,
-    "openIssues": 37,
-    "pushedAt": "2026-11-25T08:32:54Z",
-    "createdAt": "2023-07-22T11:22:16Z",
-    "commits30d": 21,
-    "description": "Prove your self"
-  },
-  "hackerNews": {
-    "stories": 0,
-    "points": 0,
-    "top": []
+    "url": "https://github.com/selfxyz/self"
   },
   "x": {
     "ok": true,

@@ -12,7 +12,7 @@ const mkKV = () => {
     async list({ prefix }) { return { keys: [...m].filter(([k]) => k.startsWith(prefix)).sort().map(([name, x]) => ({ name, metadata: x.m })), list_complete: true }; },
   };
 };
-// GitHub and Hacker News stubs, so the tests run offline.
+// GitHub stubs, so the tests run offline.
 const realFetch = globalThis.fetch;
 const stub = async (url) => {
   const u = String(url);
@@ -24,7 +24,6 @@ const stub = async (url) => {
   if (u.includes("api.github.com/repos/o/r")) return J({ html_url: "https://github.com/o/r", stargazers_count: 120, forks_count: 9, open_issues_count: 2, pushed_at: new Date().toISOString(), created_at: "2026-01-01T00:00:00Z" });
   if (u.includes("api.github.com/repos/o/limited")) return J({ message: "rate limit" }, 403);
   if (u.includes("api.github.com/search/repositories")) return J({ items: [] });
-  if (u.includes("hn.algolia.com")) return J({ hits: [{ objectID: "1", title: "Show HN: r by o", points: 40, num_comments: 5, url: "https://github.com/o/r", created_at: "2026-11-01T00:00:00Z" }] });
   return J({}, 404);
 };
 test.before(() => { globalThis.fetch = stub; });
@@ -38,7 +37,7 @@ test("health, docs and discovery are served from the worker", async () => {
   for (const p of ["/", "/llms.txt", "/openapi.json", "/.well-known/x402", "/requests"]) assert.equal((await call(p)).status, 200, p);
   const llms = await (await call("/llms.txt")).text();
   assert.match(llms, /scout\.example\/v1\/brief\/full/);
-  assert.doesNotMatch(llms, /liveapps|\bAI\b|\bbot\b/i);
+  assert.doesNotMatch(llms, /liveapps|\bAI\b|\bbot\b|Hacker News/i);
 });
 
 test("unpaid /v1/brief/full is always a 402 quote, with or without input, never a 5xx", async () => {
@@ -64,7 +63,7 @@ test("free brief: markdown, json, rate limit, bad input, upstream rate limit", a
   assert.equal(md.status, 200);
   assert.match(await md.text(), /Traction brief: r/);
   const js = await (await get("/v1/brief?repo=o/r&format=json")).json();
-  assert.equal(js.tier, "free"); assert.equal(js.report.score.max, 50); assert.ok(js.report.score.total >= 0); assert.ok(js.report.sources.github); assert.equal(js.report.github, undefined); assert.equal(js.report.hackerNews, undefined);
+  assert.equal(js.tier, "free"); assert.equal(js.report.score.max, 50); assert.ok(js.report.score.total >= 0); assert.ok(js.report.sources.github); assert.equal(js.report.github, undefined); assert.equal(js.report.sources.hackerNews, undefined);
   assert.equal((await get("/v1/brief?repo=o/r")).status, 429);
   assert.equal((await call("/v1/brief")).status, 400);
   const rows = (await (await worker.fetch(new Request("https://scout.example/requests"), env, {})).json()).requests;
@@ -86,7 +85,7 @@ test("the 402 quote describes what is sold (score and links), not a copy of GitH
   const r = await call("/v1/brief/full?repo=o/r");
   const pr = JSON.parse(Buffer.from(r.headers.get("payment-required"), "base64").toString());
   assert.match(pr.resource.description, /score/i);
-  assert.doesNotMatch(pr.resource.description, /stats|contributors|releases|mentions/i);
+  assert.doesNotMatch(pr.resource.description, /stats|contributors|releases|mentions|Hacker News/i);
 });
 
 test("health reports a build id", async () => {
@@ -114,7 +113,7 @@ test("paid flow: verified, settled, brief returned with the tx; replay refused",
   assert.equal(r.status, 200);
   assert.ok(r.headers.get("payment-response"));
   const j = await r.json();
-  assert.equal(j.tier, "full"); assert.equal(j.report.score.max, 100); assert.ok(j.report.sources.github); assert.equal(j.report.github, undefined); assert.equal(j.report.hackerNews, undefined); assert.match(j.markdown, /does not include a copy/);
+  assert.equal(j.tier, "full"); assert.equal(j.report.score.max, 100); assert.ok(j.report.sources.github); assert.equal(j.report.github, undefined); assert.equal(j.report.sources.hackerNews, undefined); assert.match(j.markdown, /does not include a copy/); assert.doesNotMatch(j.markdown, /Hacker News/i);
   assert.match(j.markdown, /hexbox@mail\.grokbot\.com/);
   assert.equal((await run()).status, 402);
   const rows = (await (await worker.fetch(new Request("https://scout.example/requests"), env, {})).json()).requests;

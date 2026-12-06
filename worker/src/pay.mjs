@@ -30,7 +30,7 @@ export function requirements(env, resourceUrl, bazaar) {
   return {
     x402Version: 2,
     error: "Payment required",
-    resource: { url: resourceUrl, description: "Traction brief for a GitHub project: our 0-100 score (GitHub, Hacker News, community, recency) and links to the public sources, not a copy of their data. Paid calls are listed publicly at /requests. Pay once over x402 on Celo.", mimeType: "application/json" },
+    resource: { url: resourceUrl, description: "Traction brief for a GitHub project: our 0-100 score (GitHub activity, community, recency) and a link to the repository, not a copy of GitHub data. Paid calls are listed publicly at /requests. Pay once over x402 on Celo.", mimeType: "application/json" },
     accepts: net.tokens.map((t) => ({ scheme: "exact", network: net.caip2, amount: price, asset: t.asset, payTo: env.PAY_TO, maxTimeoutSeconds: 300, description: "Spendguard Scout full traction brief", mimeType: "application/json", extra: { name: t.name, version: t.version } })),
     extensions: bazaar,
   };

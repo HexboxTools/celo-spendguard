@@ -36,7 +36,7 @@ A research agent that buys its own data per request over x402 on Celo mainnet. A
 
 ## Short description
 
-Spendguard Scout writes traction briefs: is anyone actually using this project? It reads free sources first (GitHub, Hacker News), then buys X, Reddit and YouTube searches from buy, Celo Core Co.'s agent marketplace, at $0.005 a call over x402 on Celo mainnet. It only counts posts whose title or text names the project.
+Spendguard Scout writes traction briefs: is anyone actually using this project? It reads GitHub first, then buys X, Reddit and YouTube searches from buy, Celo Core Co.'s agent marketplace, at $0.005 a call over x402 on Celo mainnet. It only counts posts whose title or text names the project.
 
 The owner sets the limits, and the agent can't override them. The agent wallet is an Altana smart agentic wallet (EIP-7702) with a session key. The key can call `USDC.transfer` and nothing else on USDC. It has a $0.05/day onchain cap and a 14-day expiry, and it is revocable in one transaction. Once a day, the session key funds the agent's x402 spending key from the smart wallet, inside that cap. The spending key holds only what the session key sent it, so the Altana cap bounds what the agent can spend. On top of that, a SpendPolicy runs in the x402 client's pre-signing hook. It enforces a $0.01 per-call cap, a $0.05 daily cap, a single payee, a single host and an allowlist of tokens and networks. A refused payment is never signed.
 
@@ -57,7 +57,7 @@ Not entering the other tracks. Corridors needs a Textile FX conversion paid to a
 ## Altana details
 
 - **Smart account:** the agent wallet `0xC177…8f82` delegated to Altana's account by EIP-7702 (same address). Delegation tx: https://celoscan.io/tx/0x6eb06f8cac72baf41947c3a483f9b77c2f638bc1856f21bf5c117b01f01fea6f. We self-sponsored it because the relay held a stale nonce-0 authorization.
-- **KeyStore registration and session grant:** https://celoscan.io/tx/0xaf680c1b453efad02812cd9ed8abdc143b7879ba68813bbf46d80217b43593cd. The session has a daily spend cap of 0.05 USD₮, a call allowlist containing only the USD₮ token contract, and an expiry of Dec 9, 2026 (14 days). It can be revoked with `scripts/altana-revoke.mjs`. The session record is in `session.celo.json`.
+- **KeyStore registration and session grant:** https://celoscan.io/tx/0xaf680c1b453efad02812cd9ed8abdc143b7879ba68813bbf46d80217b43593cd. The session has a daily spend cap of 0.05 USD₮, a call allowlist containing only the USD₮ token contract, and an expiry of Dec 9, 2026 (14 days). It was revoked on 6 Dec 2026 (8:32 AM ET) in one transaction: https://celoscan.io/tx/0x2666a29304a613974eb8c91dc9119ee00aa50603b751020efe1b2d6d86e1e533 (`scripts/altana-revoke.mjs`). The session record is in `session.celo.json`.
 - **USDC cap added to the same session key:** https://celoscan.io/tx/0x9ecaf8e783f903f45f52de08491b8ed9ffd6a257e20fbb0b8a4ec282c9e9957d
 - **USDC approved as the session's ERC-1271 checker:** https://celoscan.io/tx/0x9e456abd1e14a8ca76f695cdf5ba4f07beb817a2c715445f9bbff94037b38d8f
 - **Session key allowed to call `USDC.transfer` (and no other USDC function):** a single admin self-call, `setCanExecute`. https://celoscan.io/tx/0x6c25718b7aa8288be290f87a13fb62328e28030143a8608c4dab57c847aaadc4 (`scripts/altana-allow-usdc-transfer.mjs`)

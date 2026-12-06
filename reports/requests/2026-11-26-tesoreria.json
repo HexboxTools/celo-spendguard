@@ -1,0 +1,28 @@
+{
+  "project": "TesorerIA",
+  "query": "\"TesorerIA\"",
+  "repo": "https://github.com/ruizemanuel/TesorerIA",
+  "started": "2026-11-26T15:20:06.748Z",
+  "finished": "2026-11-26T15:20:08.023Z",
+  "network": "celo",
+  "payer": null,
+  "payerKind": null,
+  "score": {
+    "total": 12,
+    "parts": {
+      "github": 12,
+      "x": 0,
+      "reddit": 0
+    }
+  },
+  "github": {
+    "url": "https://github.com/ruizemanuel/TesorerIA"
+  },
+  "onchain": null,
+  "x": null,
+  "reddit": null,
+  "receipts": [],
+  "budget": null,
+  "funding": null,
+  "errors": []
+}

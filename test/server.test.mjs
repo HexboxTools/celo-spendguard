@@ -10,7 +10,7 @@ import { NETWORKS } from "../src/config.mjs";
 const net = NETWORKS.celo;
 const PAYTO = "0xB18095490A9f775d22Ffd7ce7b833AaC510A95ad";
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "sgs-"));
-const fakeScout = async ({ project, repo, paid, payer }) => ({ project, repo: `https://github.com/${repo}`, query: `"${project}"`, started: "2026-11-26T00:00:00Z", finished: "2026-11-26T00:00:01Z", network: "celo", score: { total: paid ? 50 : 30, parts: { github: 30, hackerNews: 0, x: 0, reddit: 0 } }, github: { url: `https://github.com/${repo}`, stars: 10, forks: 1, commits30d: 3, pushedAt: "2026-11-20" }, hackerNews: { stories: 0, points: 0, top: [] }, x: null, reddit: null, receipts: paid ? [{ source: "reddit.posts.search", amount: "5000", tx: "0x" + "cd".repeat(32) }] : [], budget: null, funding: null, errors: [], payer: payer?.address || null });
+const fakeScout = async ({ project, repo, paid, payer }) => ({ project, repo: `https://github.com/${repo}`, query: `"${project}"`, started: "2026-11-26T00:00:00Z", finished: "2026-11-26T00:00:01Z", network: "celo", score: { total: paid ? 50 : 30, parts: { github: 30, x: 0, reddit: 0 } }, github: { url: `https://github.com/${repo}` }, x: null, reddit: null, receipts: paid ? [{ source: "reddit.posts.search", amount: "5000", tx: "0x" + "cd".repeat(32) }] : [], budget: null, funding: null, errors: [], payer: payer?.address || null });
 const fakePaid = () => ({ payer: { address: PAYTO, kind: "eoa" }, policy: { dailyCap: 50000n, spentToday: () => 0n } });
 
 async function svc(o = {}) {

@@ -1,0 +1,28 @@
+{
+  "project": "celo-composer",
+  "query": "\"celo-composer\"",
+  "repo": "https://github.com/celo-org/celo-composer",
+  "started": "2026-12-01T23:33:35.371Z",
+  "finished": "2026-12-01T23:33:36.724Z",
+  "network": "celo",
+  "payer": null,
+  "payerKind": null,
+  "score": {
+    "total": 17,
+    "parts": {
+      "github": 17,
+      "x": 0,
+      "reddit": 0
+    }
+  },
+  "github": {
+    "url": "https://github.com/celo-org/celo-composer"
+  },
+  "onchain": null,
+  "x": null,
+  "reddit": null,
+  "receipts": [],
+  "budget": null,
+  "funding": null,
+  "errors": []
+}

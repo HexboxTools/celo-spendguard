@@ -11,25 +11,13 @@
     "total": 5,
     "parts": {
       "github": 5,
-      "hackerNews": 0,
       "x": 0,
-      "reddit": 0
+      "reddit": 0,
+      "hackerNews": 0
     }
   },
   "github": {
-    "url": "https://github.com/divvi-xyz/divvi-protocol",
-    "stars": 7,
-    "forks": 5,
-    "openIssues": 13,
-    "pushedAt": "2026-01-19T16:42:50Z",
-    "createdAt": "2024-12-11T20:03:21Z",
-    "commits30d": 0,
-    "description": null
-  },
-  "hackerNews": {
-    "stories": 0,
-    "points": 0,
-    "top": []
+    "url": "https://github.com/divvi-xyz/divvi-protocol"
   },
   "onchain": null,
   "x": null,

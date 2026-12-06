@@ -11,25 +11,13 @@
     "total": 40,
     "parts": {
       "github": 16,
-      "hackerNews": 0,
       "x": 24,
-      "reddit": 0
+      "reddit": 0,
+      "hackerNews": 0
     }
   },
   "github": {
-    "url": "https://github.com/altananetwork/altana-sdk",
-    "stars": 4,
-    "forks": 8,
-    "openIssues": 32,
-    "pushedAt": "2026-11-25T08:29:36Z",
-    "createdAt": "2026-07-07T23:44:22Z",
-    "commits30d": 100,
-    "description": "Non-custodial agentic wallet with onchain session key delegation. TypeScript SDK, MCP server, and x402 payments for AI agents on BNB Chain, Ethereum, and Base."
-  },
-  "hackerNews": {
-    "stories": 0,
-    "points": 0,
-    "top": []
+    "url": "https://github.com/altananetwork/altana-sdk"
   },
   "x": {
     "ok": true,

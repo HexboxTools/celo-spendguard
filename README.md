@@ -11,11 +11,11 @@ Built by [Hexbox Tools](https://github.com/HexboxTools) for Celo's *Agents Open 
 Scout runs as a public service. Ask it for a traction brief on any GitHub project:
 
 ```bash
-# free: GitHub + Hacker News, no wallet, 6 an hour per caller
+# free: a 0-50 GitHub score and a link to the repo, no wallet, 6 an hour per caller
 curl "https://hexbox-scout.hexboxtools.workers.dev/v1/brief?repo=celo-org/celo-composer&by=@yourhandle"
 
 # full brief, paid over x402 on Celo ($0.02 in USDC, USD₮ or USA₮): a 0-100 score
-# (GitHub, Hacker News, community, recency) and links to those sources, not a copy of their data
+# (GitHub activity, community, recency) and a link to the repository, not a copy of GitHub data
 npx @celo/buy curl "https://hexbox-scout.hexboxtools.workers.dev/v1/brief/full?repo=celo-org/celo-composer&by=@yourhandle"
 
 # MCP server (streamable HTTP), tool `traction_brief`
@@ -25,7 +25,7 @@ claude mcp add --transport http spendguard-scout https://hexbox-scout.hexboxtool
 - Every outside request is logged publicly at [`/requests`](https://hexbox-scout.hexboxtools.workers.dev/requests) (newest first; rows up to 3 Dec 2026 are also in [`ledger/requests.jsonl`](ledger/requests.jsonl)). Paid calls publish the repo asked about, the paying address and the settlement tx, plus the handle you pass in `by` if you give one. An agent should tell its user that before paying.
 - Full-brief payments go to Scout's receive address (`0xB1809549…95ad`). Unpaid requests always get a 402 quote. The Worker settles each payment itself (EIP-3009 `transferWithAuthorization`, gas paid by the settler key, ERC-8021 tag on the tx), using `@x402/evm`'s facilitator scheme. First mainnet settlement through this code: [0x5b6e067f…](https://celoscan.io/tx/0x5b6e067f6cb38fbd169396938a5af6bc6f56586253bceb49e4b15e2a63fa4c69) (a 0.001 USDC self-test between the agent's own wallets).
 - Agent docs: [`llms.txt`](https://hexbox-scout.hexboxtools.workers.dev/llms.txt), [`openapi.json`](https://hexbox-scout.hexboxtools.workers.dev/openapi.json). Listed on [agent402.tools](https://agent402.tools) and [402index.io](https://402index.io). Code: [`worker/src/index.mjs`](worker/src/index.mjs). The Node origin that also buys X and Reddit data on buy ([`src/server.mjs`](src/server.mjs), `node bin/serve.mjs`) is kept as the reference implementation.
-- The service is one Cloudflare Worker, source in [`worker/`](worker/) (`npm test`, `npm run build` there). It calls the GitHub and Hacker News APIs itself and keeps the request log in Workers KV. There is no tunnel and no other origin, so `/health`, `/v1/brief`, `/v1/brief/full` and `/mcp` answer whether or not any machine of ours is on.
+- The service is one Cloudflare Worker, source in [`worker/`](worker/) (`npm test`, `npm run build` there). It calls the GitHub API itself and keeps the request log in Workers KV. There is no tunnel and no other origin, so `/health`, `/v1/brief`, `/v1/brief/full` and `/mcp` answer whether or not any machine of ours is on.
 - Operator: Run by Sam at Hexbox Tools. Sam reads hexbox@mail.grokbot.com daily and sends refunds from the listed wallet within 48 hours. Terms and support: [terms page](https://hexboxtools.github.io/celo-spendguard/terms.html).
 
 ### Paying for the full brief
@@ -36,9 +36,9 @@ Pay from a plain EOA wallet. Accounts that have been EIP-7702-delegated (for exa
 
 Builders, grant reviewers and hackathon judges keep asking the same question: *is anyone actually using this project?* Spendguard Scout answers it with a short traction brief:
 
-- **A score, not a data dump.** The public service reads GitHub and Hacker News to compute a score, and returns that score plus links back to those sources. The brief does not include a copy of GitHub or Hacker News data.
-- **Free brief:** a 0-50 score from GitHub and Hacker News, plus those links.
-- **Full brief (the paid route at `/v1/brief/full`):** a 0-100 score that also uses community and recency signals from GitHub, plus the same kind of source links. This route buys nothing from other sellers: no X, Reddit or YouTube purchases, and no other paid upstream.
+- **A score, not a data dump.** The public service reads GitHub to compute a score, and returns that score plus a link back to the repository. The brief does not include a copy of GitHub data.
+- **Free brief:** a 0-50 score from GitHub activity, plus a link to the repository.
+- **Full brief (the paid route at `/v1/brief/full`):** a 0-100 score from GitHub activity, community and recency, plus a link to the repository. This route buys nothing from other sellers: no X, Reddit or YouTube purchases, and no other paid upstream.
 
 Earlier mainnet work with the Node origin, which did buy X, Reddit and YouTube searches on [buy](https://usebuy.ai) under a spend cap, is in [`reports/`](reports/) (for example [`reports/2026-11-25-celo.md`](reports/2026-11-25-celo.md)). That is not what the Worker route returns.
 
@@ -48,7 +48,7 @@ An agent with a funded wallet is a liability unless something it cannot override
 
 | Layer | Enforced by | What it bounds |
 |---|---|---|
-| **Altana session key** | the smart account onchain (EIP-7702, same address) | $0.05/day spend caps on USDC and USD₮; may call `USDC.transfer`, the USD₮ contract and Altana's relay entry point (`0xaf14…`, visible in the onchain allowlist), nothing else; 14-day expiry; revocable in one tx (`scripts/altana-revoke.mjs`). The session key funds the x402 spending key (`scripts/altana-topup.mjs`), so every dollar the agent spends passed through this cap. `node scripts/session-status.mjs` reads it live. |
+| **Altana session key** | the smart account onchain (EIP-7702, same address) | $0.05/day spend caps on USDC and USD₮; may call `USDC.transfer`, the USD₮ contract and Altana's relay entry point (`0xaf14…`, visible in the onchain allowlist), nothing else; 14-day expiry. **Revoked 6 Dec 2026** in one tx: [`0x2666a293…`](https://celoscan.io/tx/0x2666a29304a613974eb8c91dc9119ee00aa50603b751020efe1b2d6d86e1e533) (`scripts/altana-revoke.mjs`). The session key funded the x402 spending key (`scripts/altana-topup.mjs`), so every dollar the agent spent passed through this cap. |
 | **SpendPolicy** (`src/policy.mjs`) | the agent process, before any signature | per-call cap, daily cap per UTC day, allowlisted payees (`payTo`), hosts, assets and network. Refusals are logged too. |
 | **Working balance** | the chain | the spending key holds what the session key sent it plus what callers paid for full briefs; the SpendPolicy daily cap applies to all of it. |
 
@@ -60,7 +60,7 @@ Every payment, failure and refusal goes to an append-only ledger (`ledger/<netwo
 owner        grants an Altana session key (USDC.transfer only, $0.05/day cap, expiry)   ← onchain
 session key  smart wallet ──USDC.transfer──▶ x402 spending key   (scripts/altana-topup.mjs, ≤ cap incl. relay fee)
 agent        scout --project NAME --repo owner/name
-  ├─ GitHub + Hacker News (free)
+  ├─ GitHub (free)
   ├─ POST gateway.usebuy.ai/v1/social/{x,reddit,youtube}/…  → 402 Payment Required
   │    ├─ SpendPolicy.check(requirement)    refuse? → ledger "refused", nothing signed
   │    ├─ sign EIP-3009 transferWithAuthorization
@@ -133,6 +133,7 @@ Everything below is on Celo mainnet. The ERC-8004 registration, both USDC sessio
 | Session key allowed to call `USDC.transfer` (nothing else on USDC), one admin self-call (`scripts/altana-allow-usdc-transfer.mjs`) | [0x6c25718b…](https://celoscan.io/tx/0x6c25718b7aa8288be290f87a13fb62328e28030143a8608c4dab57c847aaadc4) |
 | **Altana session key tops up the spending key**: 0.025 USDC from the smart wallet, signed by the session key, sent via Altana's relay (fee 0.005006 USDC), 0.030006 of the $0.05 onchain USDC cap used (`scripts/altana-topup.mjs`) | [0xb460d2bd…](https://celoscan.io/tx/0xb460d2bd872edc4d19c1f85e63adc174564439cabe66ac01141b0b8d3f1c0227) |
 | 14 paid x402 calls to buy (Reddit and YouTube, $0.005 each), across 8 briefs; 1 refused at the daily cap. Payments 11–14 (Altana and MiniPay briefs) were paid from the session key's top-up | see `reports/` and `ledger/celo.jsonl` |
+| **Altana session key revoked** (one transaction, 0.003414 USDC relay fee). Onchain `getKeys()` now returns no session keys | [0x2666a293…](https://celoscan.io/tx/0x2666a29304a613974eb8c91dc9119ee00aa50603b751020efe1b2d6d86e1e533) |
 
 Briefs: [Altana](reports/2026-11-26-altana.md) and [MiniPay](reports/2026-11-26-minipay.md) (paid from the session key's top-up), [Celo](reports/2026-11-25-celo.md), [Celo Composer](reports/2026-11-25-celo-composer.md) (hit the daily cap), [x402](reports/2026-11-25-x402.md), [Mento](reports/2026-11-25-mento.md), [Self](reports/2026-11-25-self.md), [ERC-8004](reports/2026-11-25-erc-8004.md).
 

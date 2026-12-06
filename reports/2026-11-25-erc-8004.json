@@ -11,25 +11,13 @@
     "total": 41,
     "parts": {
       "github": 12,
-      "hackerNews": 0,
       "x": 20,
-      "reddit": 9
+      "reddit": 9,
+      "hackerNews": 0
     }
   },
   "github": {
-    "url": "https://github.com/erc-8004/erc-8004-contracts",
-    "stars": 242,
-    "forks": 116,
-    "openIssues": 64,
-    "pushedAt": "2026-08-15T16:26:49Z",
-    "createdAt": "2025-10-08T15:54:57Z",
-    "commits30d": 0,
-    "description": "Registry contracts curated by the 8004 team"
-  },
-  "hackerNews": {
-    "stories": 0,
-    "points": 0,
-    "top": []
+    "url": "https://github.com/erc-8004/erc-8004-contracts"
   },
   "x": {
     "ok": true,

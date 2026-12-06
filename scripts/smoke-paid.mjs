@@ -18,7 +18,7 @@ let w = createWalletClient({ account: settler, chain: celo, transport: http(net.
 if (attributionCode()) w = w.extend(withAttribution(attributionCode()));
 const c = w.extend(publicActions);
 const scheme = new ExactEvmScheme(toFacilitatorEvmSigner({ ...c, address: settler.address }, { confirmationTimeoutMs: 60000 }));
-const stub = async ({ project, repo }) => ({ project, repo, query: project, started: new Date().toISOString(), finished: new Date().toISOString(), network: "celo", score: { total: 0, parts: { github: 0, hackerNews: 0, x: 0, reddit: 0 } }, github: null, hackerNews: null, x: null, reddit: null, receipts: [], budget: null, funding: null, errors: [] });
+const stub = async ({ project, repo }) => ({ project, repo, query: project, started: new Date().toISOString(), finished: new Date().toISOString(), network: "celo", score: { total: 0, parts: { github: 0, x: 0, reddit: 0 } }, github: null, x: null, reddit: null, receipts: [], budget: null, funding: null, errors: [] });
 const h = createScoutService({ network: net, payTo: settler.address, price: "1000", facilitator: { verify: (p, r) => scheme.verify(p, r), settle: (p, r) => scheme.settle(p, r) }, buildPaid: () => ({ payer: null, policy: { dailyCap: 50000n, spentToday: () => 0n } }), scout: stub, requestLog: "ledger/requests-selftest.jsonl", outDir: null, publicBase: () => base });
 const srv = await listen(h, 0);
 const base = `http://127.0.0.1:${srv.address().port}`;

@@ -1,0 +1,28 @@
+{
+  "project": "CeloDesk",
+  "query": "\"CeloDesk\"",
+  "repo": "https://github.com/Investorquab/CeloDesk",
+  "started": "2026-11-26T15:20:04.254Z",
+  "finished": "2026-11-26T15:20:05.151Z",
+  "network": "celo",
+  "payer": null,
+  "payerKind": null,
+  "score": {
+    "total": 10,
+    "parts": {
+      "github": 10,
+      "x": 0,
+      "reddit": 0
+    }
+  },
+  "github": {
+    "url": "https://github.com/Investorquab/CeloDesk"
+  },
+  "onchain": null,
+  "x": null,
+  "reddit": null,
+  "receipts": [],
+  "budget": null,
+  "funding": null,
+  "errors": []
+}

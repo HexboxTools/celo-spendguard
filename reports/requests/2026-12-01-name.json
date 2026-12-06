@@ -1,0 +1,28 @@
+{
+  "project": "name",
+  "query": "\"name\"",
+  "repo": "owner/name",
+  "started": "2026-12-01T18:47:53.523Z",
+  "finished": "2026-12-01T18:47:54.098Z",
+  "network": "celo",
+  "payer": null,
+  "payerKind": null,
+  "score": {
+    "total": 20,
+    "parts": {
+      "github": 0,
+      "x": 0,
+      "reddit": 0
+    }
+  },
+  "github": null,
+  "onchain": null,
+  "x": null,
+  "reddit": null,
+  "receipts": [],
+  "budget": null,
+  "funding": null,
+  "errors": [
+    "github: https://api.github.com/repos/owner/name -> 404"
+  ]
+}
