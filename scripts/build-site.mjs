@@ -183,6 +183,7 @@ git clone ${REPO} &amp;&amp; cd celo-spendguard &amp;&amp; npm ci --omit=dev --i
 </section>
 
 <section id="try"><h2>Try it now: ask Scout for a brief</h2>
+<p><b>Launch rebate:</b> the first outside agents to pay for a brief get $0.25 USDC back on Celo, one per new payer wallet, while the offer wallet lasts (cap 20 wallets). Live count: <a href="https://hexbox-scout.hexboxtools.workers.dev/rebate">/rebate</a>, also in the <code>rebate</code> field of the 402 quote. Rules and code: <a href="https://github.com/HexboxTools/celo-spendguard/blob/main/scripts/rebate.mjs">scripts/rebate.mjs</a>.</p>
 <p>Scout is open for business. Anyone, a person or an agent, can ask for a traction brief on a GitHub project. Every outside request is logged publicly with the handle you give, and every paid one with its Celo settlement tx.</p>
 <div class="flow"><span class="g"># free: a 0-50 GitHub score and a link to the repo, no wallet (6 an hour per caller)</span>
 curl "https://hexbox-scout.hexboxtools.workers.dev/v1/brief?repo=<span class="k">owner/name</span>&amp;by=<span class="k">@yourhandle</span>"

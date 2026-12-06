@@ -16,7 +16,24 @@ const REPO_URL = "https://github.com/HexboxTools/celo-spendguard";
 const SITE = "https://hexboxtools.github.io/celo-spendguard/";
 const lower = (s) => String(s || "").toLowerCase();
 
-const CORS = { "access-control-allow-origin": "*", "access-control-expose-headers": "PAYMENT-REQUIRED, PAYMENT-RESPONSE, Retry-After, X-Self-Agent-Tier" };
+// Launch rebate. Shown only while KV key rebate:state says it is open. scripts/rebate.mjs writes that key from the
+// real USDC balance of the paying wallet, so the public offer never promises more than can be paid.
+async function rebateOffer(env) {
+  try {
+    const s = env.KV ? JSON.parse((await env.KV.get("rebate:state")) || "null") : null;
+    if (!s || !s.open || !(s.remaining > 0)) return null;
+    const usd = (Number(s.amount) / 1e6).toFixed(2), n = Number(s.remaining);
+    return {
+      offer: "launch-rebate", status: "open", amount: usd, asset: "USDC", network: "eip155:42220", walletsLeft: n,
+      text: `Launch rebate: the first ${n} new payer wallet${n === 1 ? "" : "s"} to make a paid call get $${usd} USDC back on Celo, automatically.`,
+      payout: "sent to the address that signed the x402 payment, normally within the hour",
+      rules: "one per wallet; our own wallets and wallets funded from one shared source do not count; it ends when the wallet runs dry",
+      from: "0xC17733165C47f80E56b1c6eD61E8988296CA8f82", code: `${REPO_URL}/blob/main/scripts/rebate.mjs`,
+    };
+  } catch { return null; }
+}
+
+const CORS = { "access-control-allow-origin": "*", "access-control-expose-headers": "X-Rebate, PAYMENT-REQUIRED, PAYMENT-RESPONSE, Retry-After, X-Self-Agent-Tier" };
 const send = (body, status = 200, headers = {}) => {
   const isStr = typeof body === "string";
   return new Response(isStr ? body : JSON.stringify(body, null, 2) + "\n", { status, headers: { "content-type": isStr ? "text/markdown; charset=utf-8" : "application/json", ...CORS, ...headers } });
@@ -138,7 +155,7 @@ async function handleFull(req, env0, q, url, self, rawBody = "") {
   const pr = requirements(env, resourceUrl, BAZAAR);
   const sig = req.headers.get("payment-signature") || req.headers.get("x-payment");
   // Unpaid, or no way to settle: always the quote. Never a 5xx for a buyer who has not paid.
-  if (!sig) return send({ ...pr, self: policyView(pol, env0) }, 402, { "PAYMENT-REQUIRED": b64(pr), ...tierHdr });
+  if (!sig) { const rb = await rebateOffer(env0); const pr2 = rb ? { ...pr, extensions: { ...pr.extensions, rebate: rb } } : pr; return send({ ...pr2, ...(rb ? { rebate: rb } : {}), self: policyView(pol, env0) }, 402, { "PAYMENT-REQUIRED": b64(pr2), ...tierHdr, ...(rb ? { "X-Rebate": rb.text } : {}) }); }
   const inp = parseInput(q);
   if (inp.error) return send({ error: inp.error }, 400);
   let payload;
@@ -237,11 +254,12 @@ export default {
     try {
       const read = req.method === "GET" || req.method === "HEAD";
       if (p === "/health" || p === "/front-health") return send({ ok: true, version: VERSION, mode: "worker", network: netOf(env).name, paid: !!env.SETTLER_KEY, build: BUILD });
-      if (p === "/" || p === "/v1") return send(info(self, env));
-      if (p === "/llms.txt") return text(llms(self, env));
-      if (p === "/openapi.json") return send(openapi(self, env));
+      if (p === "/rebate") return send((await rebateOffer(env)) || { status: "closed", note: "No launch rebate is open right now." });
+      if (p === "/" || p === "/v1") { const rb = await rebateOffer(env); return send(rb ? { ...info(self, env), rebate: rb } : info(self, env)); }
+      if (p === "/llms.txt") { const rb = await rebateOffer(env); return text(llms(self, env) + (rb ? `\n## Launch rebate\n${rb.text} Paid to the address that signed the payment. Rules and live count: ${self}/rebate\n` : "")); }
+      if (p === "/openapi.json") { const o = openapi(self, env); const rb = await rebateOffer(env); if (rb) { o.info.description += " " + rb.text; o["x-rebate"] = rb; } return send(o); }
       if (p === "/.well-known/402index-verify.txt") return text(VERIFY_HASH);
-      if (p === "/.well-known/x402") return send({ version: 1, resources: [`${self}/v1/brief/full`], instructions: "Traction brief for a GitHub repo; pass ?repo=owner/name" });
+      if (p === "/.well-known/x402") { const rb = await rebateOffer(env); return send({ version: 1, resources: [`${self}/v1/brief/full`], instructions: "Traction brief for a GitHub repo; pass ?repo=owner/name", ...(rb ? { rebate: rb } : {}) }); }
       if (p === "/requests") { const rows = await publicRequests(env); return send({ count: rows.length, note: "Outside requests only (our own test calls are excluded). Newest first. Handles are as given by the caller.", requests: rows }); }
       if (p === "/v1/brief" && read) return await handleFree(req, env, q, self);
       if (p === "/v1/self" && read) { const pol = await selfPolicy(req, "", env, env.__self); return send({ self: policyView(pol, env), served: pol.allowed }, pol.allowed ? 200 : pol.status || 403, { "X-Self-Agent-Tier": pol.tier }); }

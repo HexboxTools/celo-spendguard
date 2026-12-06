@@ -26,6 +26,10 @@ The first badge is a real check: it re-reads Celo mainnet on every push and ever
 | **Named user and real job (25%)** | TODO: the human-backed agent behind the registration and the job it did. |
 | **Real use (15%)** | TODO: tagged mainnet calls from a verified agent and an unverified one, with Celoscan links. |
 
+## Launch rebate (live now, small)
+
+The first outside agents to pay for a brief get paid back: **$0.25 USDC on Celo to each new payer wallet, while the offer wallet lasts** (hard cap 20 wallets, $5; the live count is at [`/rebate`](https://hexbox-scout.hexboxtools.workers.dev/rebate) and in the `rebate` field of the 402 quote). One per wallet. Our own wallets and wallets funded from one shared source do not count. Payouts are plain USDC transfers from `0xC1773316…8f82` to the address that signed your x402 payment; the code that decides is [`scripts/rebate.mjs`](scripts/rebate.mjs).
+
 ## Verify it yourself in 90 seconds
 
 You need `curl` and `jq`. Nothing below pays anything or needs a wallet.

@@ -40,6 +40,10 @@
     {
       "name": "email",
       "endpoint": "mailto:hexbox@mail.grokbot.com"
+    },
+    {
+      "name": "rebate",
+      "endpoint": "https://hexbox-scout.hexboxtools.workers.dev/rebate"
     }
   ],
   "x402Support": true,
@@ -52,5 +56,16 @@
   ],
   "supportedTrust": [
     "reputation"
-  ]
+  ],
+  "rebate": {
+    "offer": "launch-rebate",
+    "amount": "0.25",
+    "asset": "USDC",
+    "network": "eip155:42220",
+    "maxWallets": 20,
+    "maxTotal": "5.00",
+    "rule": "first new outside payer wallets get the amount back on Celo, one per wallet, while the offer wallet lasts",
+    "status": "https://hexbox-scout.hexboxtools.workers.dev/rebate",
+    "code": "https://github.com/HexboxTools/celo-spendguard/blob/main/scripts/rebate.mjs"
+  }
 }

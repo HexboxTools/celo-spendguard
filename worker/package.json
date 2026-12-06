@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node build.mjs",
     "hash": "node build.mjs --hash",
-    "test": "node --test test/worker.test.mjs test/self.test.mjs"
+    "test": "node --test test/worker.test.mjs test/self.test.mjs test/rebate.test.mjs"
   },
   "dependencies": {
     "@celo/attribution-tags": "^0.5.0",
