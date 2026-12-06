@@ -4,7 +4,7 @@
 
 Built by [Hexbox Tools](https://github.com/HexboxTools) for Celo's *Agents Open for Business* hackathon (Nov–Dec 2026). All code written from 20 Nov 2026.
 
-**Live page:** https://hexboxtools.github.io/celo-spendguard/ · **Demo video (MP4):** https://hexboxtools.github.io/celo-spendguard/demo.mp4 · ERC-8004 agent **#10134** on Celo mainnet · 14 settled x402 payments, 1 refused at the cap · **the Altana session key funds and caps the agent's spending key** (since Nov 25, 6:20 PM ET).
+**Live page:** https://hexboxtools.github.io/celo-spendguard/ · **Demo video (MP4):** https://hexboxtools.github.io/celo-spendguard/demo.mp4 · ERC-8004 agent **#10134** on Celo mainnet · 14 settled x402 payments, 1 refused at the cap · the Altana session key funded and capped the agent's spending key from Nov 25, 6:20 PM ET until it was **revoked on 6 Dec 2026** (tx below).
 
 ## Try it now (no install)
 
@@ -22,7 +22,7 @@ npx @celo/buy curl "https://hexbox-scout.hexboxtools.workers.dev/v1/brief/full?r
 claude mcp add --transport http spendguard-scout https://hexbox-scout.hexboxtools.workers.dev/mcp
 ```
 
-- Every outside request is logged publicly at [`/requests`](https://hexbox-scout.hexboxtools.workers.dev/requests) (newest first; rows up to 3 Dec 2026 are also in [`ledger/requests.jsonl`](ledger/requests.jsonl)). Paid calls publish the repo asked about, the paying address and the settlement tx, plus the handle you pass in `by` if you give one. An agent should tell its user that before paying.
+- Every outside request is logged publicly at [`/requests`](https://hexbox-scout.hexboxtools.workers.dev/requests) (newest first; the first rows, up to 26 Nov 2026, from the earlier Node origin are in [`ledger/requests.jsonl`](ledger/requests.jsonl), without IP hashes or user agents. Many rows are our own test runs). Paid calls publish the repo asked about, the paying address and the settlement tx, plus the handle you pass in `by` if you give one. An agent should tell its user that before paying.
 - Full-brief payments go to Scout's receive address (`0xB1809549…95ad`). Unpaid requests always get a 402 quote. The Worker settles each payment itself (EIP-3009 `transferWithAuthorization`, gas paid by the settler key, ERC-8021 tag on the tx), using `@x402/evm`'s facilitator scheme. First mainnet settlement through this code: [0x5b6e067f…](https://celoscan.io/tx/0x5b6e067f6cb38fbd169396938a5af6bc6f56586253bceb49e4b15e2a63fa4c69) (a 0.001 USDC self-test between the agent's own wallets).
 - Agent docs: [`llms.txt`](https://hexbox-scout.hexboxtools.workers.dev/llms.txt), [`openapi.json`](https://hexbox-scout.hexboxtools.workers.dev/openapi.json). Listed on [agent402.tools](https://agent402.tools) and [402index.io](https://402index.io). Code: [`worker/src/index.mjs`](worker/src/index.mjs). The Node origin that also buys X and Reddit data on buy ([`src/server.mjs`](src/server.mjs), `node bin/serve.mjs`) is kept as the reference implementation.
 - The service is one Cloudflare Worker, source in [`worker/`](worker/) (`npm test`, `npm run build` there). It calls the GitHub API itself and keeps the request log in Workers KV. There is no tunnel and no other origin, so `/health`, `/v1/brief`, `/v1/brief/full` and `/mcp` answer whether or not any machine of ours is on.
@@ -48,7 +48,7 @@ An agent with a funded wallet is a liability unless something it cannot override
 
 | Layer | Enforced by | What it bounds |
 |---|---|---|
-| **Altana session key** | the smart account onchain (EIP-7702, same address) | $0.05/day spend caps on USDC and USD₮; may call `USDC.transfer`, the USD₮ contract and Altana's relay entry point (`0xaf14…`, visible in the onchain allowlist), nothing else; 14-day expiry. **Revoked 6 Dec 2026** in one tx: [`0x2666a293…`](https://celoscan.io/tx/0x2666a29304a613974eb8c91dc9119ee00aa50603b751020efe1b2d6d86e1e533) (`scripts/altana-revoke.mjs`). The session key funded the x402 spending key (`scripts/altana-topup.mjs`), so every dollar the agent spent passed through this cap. |
+| **Altana session key** | the smart account onchain (EIP-7702, same address) | $0.05/day spend caps on USDC and USD₮; may call `USDC.transfer`, the USD₮ contract and Altana's relay entry point (`0xaf14…`, visible in the onchain allowlist), nothing else; 14-day expiry. **Revoked 6 Dec 2026** in one tx: [`0x2666a293…`](https://celoscan.io/tx/0x2666a29304a613974eb8c91dc9119ee00aa50603b751020efe1b2d6d86e1e533) (`scripts/altana-revoke.mjs`). The session key funded the x402 spending key for payments 11–14 (`scripts/altana-topup.mjs`); payments 1–10 were funded by a one-day owner top-up of 0.05 USDC, which did not pass through the session key. |
 | **SpendPolicy** (`src/policy.mjs`) | the agent process, before any signature | per-call cap, daily cap per UTC day, allowlisted payees (`payTo`), hosts, assets and network. Refusals are logged too. |
 | **Working balance** | the chain | the spending key holds what the session key sent it plus what callers paid for full briefs; the SpendPolicy daily cap applies to all of it. |
 
@@ -108,7 +108,7 @@ Key files contain a line with the 0x-prefixed private key. Defaults: `SPENDGUARD
 
 ## Want a brief?
 
-Run the curl under *Try it now*, or open an issue with your project name and repo. Scout runs it and commits the brief and its data bill to `reports/`.
+Run the curl under *Try it now*, or open an issue with your project name and repo. Hexbox may run it for you and link the brief in the issue; there is no guaranteed turnaround.
 
 ## Status
 

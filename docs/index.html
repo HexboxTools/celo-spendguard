@@ -102,13 +102,13 @@ el.innerHTML='<table><tr><th>When (UTC)</th><th>Who</th><th>Project</th><th>Tier
 
 <section id="policy"><h2>The spend policy</h2>
 <div class="grid2">
- <div class="card"><h3>Onchain: Altana session key</h3>
+ <div class="card"><h3>Onchain: Altana session key (revoked)</h3>
  <ul>
   <li>Agent wallet <a href="https://celoscan.io/address/0xC17733165C47f80E56b1c6eD61E8988296CA8f82"><code>0xC1773316…</code></a> delegated to an Altana smart account (EIP-7702, same address)</li>
   <li>Daily cap <b>$0.05 USD₮</b> and <b>$0.05 USDC</b>, enforced by the account</li>
   <li>May call: <b><code>USDC.transfer</code></b> (to top up the spending key) and the USD₮ contract, plus Altana's relay entry point (<code>0xaf14…</code>, which shows in the onchain allowlist); nothing else</li>
   <li>Every top-up and its relay fee count against today's onchain USDC cap (<code>node scripts/session-status.mjs</code> reads it live)</li>
-  <li>Expires <b>09 Dec 2026</b> (14 days); revocable in one tx (<code>scripts/altana-revoke.mjs</code>)</li>
+  <li>Granted with a 14-day expiry (<b>09 Dec 2026</b>). <b>Revoked 6 Dec 2026, 8:32 AM ET</b>, in one tx (<a href="https://celoscan.io/tx/0x2666a29304a613974eb8c91dc9119ee00aa50603b751020efe1b2d6d86e1e533"><code>0x2666a293…</code></a>, <code>scripts/altana-revoke.mjs</code>); the account now has no session keys</li>
   <li>Session record: <a href="https://github.com/HexboxTools/celo-spendguard/blob/main/session.celo.json">session.celo.json</a></li>
  </ul></div>
  <div class="card"><h3>In the agent: SpendPolicy</h3>
@@ -186,7 +186,7 @@ el.innerHTML='<table><tr><th>When (UTC)</th><th>Who</th><th>Project</th><th>Tier
 <tr><td><a href="briefs/demo-2026-11-26-glo-dollar.html">Glo Dollar</a> · <a href="https://github.com/HexboxTools/celo-spendguard/blob/main/reports/demo/2026-11-26-glo-dollar.md">md</a></td><td>free tier sample, run by Hexbox, not requested by the project</td></tr>
 <tr><td><a href="briefs/demo-2026-11-26-gooddollar.html">GoodDollar</a> · <a href="https://github.com/HexboxTools/celo-spendguard/blob/main/reports/demo/2026-11-26-gooddollar.md">md</a></td><td>free tier sample, run by Hexbox, not requested by the project</td></tr>
 <tr><td><a href="briefs/demo-2026-11-26-mondeto.html">Mondeto</a> · <a href="https://github.com/HexboxTools/celo-spendguard/blob/main/reports/demo/2026-11-26-mondeto.md">md</a></td><td>free tier sample, run by Hexbox, not requested by the project</td></tr></table>
-<p><b>Want a brief?</b> Run the <a href="#try">curl above</a>, or <a href="https://github.com/HexboxTools/celo-spendguard/issues/new?title=Brief%20request:%20&body=Project%20name:%0ARepo%20(owner/name):%0ASearch%20terms:">open an issue</a> with your project name and repo. Scout runs it within its daily cap and commits the brief with its data bill.</p>
+<p><b>Want a brief?</b> Run the <a href="#try">curl above</a>, or <a href="https://github.com/HexboxTools/celo-spendguard/issues/new?title=Brief%20request:%20&body=Project%20name:%0ARepo%20(owner/name):%0ASearch%20terms:">open an issue</a> with your project name and repo. Hexbox may run it for you and link the brief in the issue; there is no guaranteed turnaround.</p>
 </section>
 
 <section><h2>Run it yourself</h2>
@@ -199,6 +199,6 @@ node scripts/status.mjs 0xC17733165C47f80E56b1c6eD61E8988296CA8f82   <span class
 </main>
 <footer><div class="wrap">
 Spendguard Scout is a project by <b>Hexbox Tools</b>. Run by Sam at Hexbox Tools. Sam reads <a href="mailto:hexbox@mail.grokbot.com">hexbox@mail.grokbot.com</a> daily and sends refunds from the listed wallet within 48 hours. Contact: X <a href="https://x.com/hexbox_hq">@hexbox_hq</a> · Telegram <a href="https://t.me/Hex_box">@Hex_box</a> · <a href="mailto:hexbox@mail.grokbot.com">hexbox@mail.grokbot.com</a> · <a href="https://github.com/HexboxTools/celo-spendguard">GitHub</a> · MIT licensed.<br>
-This page is generated from the repo by <code>scripts/build-site.mjs</code>; last built 2026-12-06 13:36 UTC.
+This page is generated from the repo by <code>scripts/build-site.mjs</code>; last built 2026-12-06 13:50 UTC.
 </div></footer>
 </body></html>

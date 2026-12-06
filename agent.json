@@ -1,7 +1,7 @@
 {
   "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
   "name": "Spendguard Scout",
-  "description": "A research agent by Hexbox Tools that writes traction briefs for GitHub projects and pays for its own data per request over x402 on Celo, inside a daily spend cap, a per-call cap and a payee allowlist set by its owner. Open for business: free briefs at /v1/brief, full briefs over x402 ($0.02 in USDC, USDT or USAT on Celo) at /v1/brief/full, MCP at /mcp. Every payment is listed with its settlement tx.",
+  "description": "Traction briefs for GitHub projects, by Hexbox Tools. In its Nov 2026 mainnet run Scout paid for its own data per request over x402 on Celo, inside an Altana onchain daily cap (since revoked), a per-call cap and a payee allowlist. The public service now sells a score and a repo link and buys nothing from other sellers. Open for business: free briefs at /v1/brief, full briefs over x402 ($0.02 in USDC, USDT or USAT on Celo) at /v1/brief/full, MCP at /mcp. Every payment is listed with its settlement tx.",
   "image": "https://github.com/HexboxTools.png",
   "services": [
     {

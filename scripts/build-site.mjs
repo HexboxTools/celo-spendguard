@@ -183,13 +183,13 @@ el.innerHTML='<table><tr><th>When (UTC)</th><th>Who</th><th>Project</th><th>Tier
 
 <section id="policy"><h2>The spend policy</h2>
 <div class="grid2">
- <div class="card"><h3>Onchain: Altana session key</h3>
+ <div class="card"><h3>Onchain: Altana session key (revoked)</h3>
  <ul>
   <li>Agent wallet <a href="${SCAN}/address/${session.walletAddress}"><code>${session.walletAddress.slice(0, 10)}…</code></a> delegated to an Altana smart account (EIP-7702, same address)</li>
   <li>Daily cap <b>$0.05 USD₮</b> and <b>$0.05 USDC</b>, enforced by the account</li>
   <li>May call: <b><code>USDC.transfer</code></b> (to top up the spending key) and the USD₮ contract, plus Altana's relay entry point (<code>0xaf14…</code>, which shows in the onchain allowlist); nothing else</li>
   <li>Every top-up and its relay fee count against today's onchain USDC cap (<code>node scripts/session-status.mjs</code> reads it live)</li>
-  <li>Expires <b>${expiry.toUTCString().slice(5, 16)}</b> (14 days); revocable in one tx (<code>scripts/altana-revoke.mjs</code>)</li>
+  <li>Granted with a 14-day expiry (<b>${expiry.toUTCString().slice(5, 16)}</b>). <b>Revoked 6 Dec 2026, 8:32 AM ET</b>, in one tx (<a href="${SCAN}/tx/0x2666a29304a613974eb8c91dc9119ee00aa50603b751020efe1b2d6d86e1e533"><code>0x2666a293…</code></a>, <code>scripts/altana-revoke.mjs</code>); the account now has no session keys</li>
   <li>Session record: <a href="${REPO}/blob/main/session.celo.json">session.celo.json</a></li>
  </ul></div>
  <div class="card"><h3>In the agent: SpendPolicy</h3>
@@ -232,7 +232,7 @@ ${payRows}
 ${briefs.map(([s, n, d]) => `<tr><td><a href="briefs/${s}.html">${n}</a> · <a href="${REPO}/blob/main/reports/${s}.md">md</a></td><td>${d || "first mainnet batch (before the relevance filter)"}</td></tr>`).join("\n")}
 </table>
 ${demos.length ? `<h3>Free-tier samples on other Celo projects</h3><p style="font-size:14px;color:var(--mut)">Run by Hexbox to show the free output (a GitHub score and a link to the repo). Not requested by these teams, and not counted as users.</p><table><tr><th>Brief</th><th>Notes</th></tr>${demos.map(([s, n, d, b]) => `<tr><td><a href="briefs/${s}.html">${esc(n)}</a> · <a href="${REPO}/blob/main/${b}.md">md</a></td><td>${d}</td></tr>`).join("\n")}</table>` : ""}
-<p><b>Want a brief?</b> Run the <a href="#try">curl above</a>, or <a href="${REPO}/issues/new?title=Brief%20request:%20&body=Project%20name:%0ARepo%20(owner/name):%0ASearch%20terms:">open an issue</a> with your project name and repo. Scout runs it within its daily cap and commits the brief with its data bill.</p>
+<p><b>Want a brief?</b> Run the <a href="#try">curl above</a>, or <a href="${REPO}/issues/new?title=Brief%20request:%20&body=Project%20name:%0ARepo%20(owner/name):%0ASearch%20terms:">open an issue</a> with your project name and repo. Hexbox may run it for you and link the brief in the issue; there is no guaranteed turnaround.</p>
 </section>
 
 <section><h2>Run it yourself</h2>
