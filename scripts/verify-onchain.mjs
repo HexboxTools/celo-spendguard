@@ -151,6 +151,65 @@ for (const [label, hash] of Object.entries(TAGGED)) {
   check("ERC-8004 registration tx succeeded", !!r && r.status === "success" && reg.agentId === String(AGENT_ID), reg.tx.slice(0, 12) + "…");
 }
 
+
+// 7. Self Agent ID #279 and the 6 Dec 2026 mainnet demo (verified brief + Celo-facilitator buy).
+const SELF_REGISTRY = "0xaC3DF9ABf80d0F5c020C06B04Cced27763355944";
+const SELF_AGENT = "0x6772A04f74F0d1B422405abFC81B91DAa9F23817";
+const SELF_ID = 279n;
+const SELF_BLOCK = 84670086n;
+const SELF_BRIEF_TX = "0x0920b99d59c60fbb8a8237e053d9208b84e587ef2e8caf1b0a16b2ae37478352";
+const SELF_BUY_TX = "0x350d691fef6f807cbed40dd8f6f194083d8318dd997c4509dc57cd4caff6ebe6";
+const SELF_FUND_OWNER_TX = "0x7fb7ea01012630cad107744ece88196af24f9f66d6f723046d9e2a90c446be0c";
+const SELF_FUND_SPENDER_TX = "0xbcbbaeae46495ef1acfc8762fb938066c69c6d96db0ac6deeb561d7e5e7daa78";
+const CELO_FACILITATOR = "0x0d74D5Cefd2e7F24E623330ebE3d8D4cB45fFB48";
+{
+  const abi = v.parseAbi([
+    "function getAgentId(bytes32 agentKey) view returns (uint256)",
+    "function isVerifiedAgent(bytes32 agentKey) view returns (bool)",
+    "function isProofFresh(uint256 agentId) view returns (bool)",
+    "function proofExpiresAt(uint256 agentId) view returns (uint256)",
+    "function agentRegisteredAt(uint256 agentId) view returns (uint256)",
+  ]);
+  const key = v.pad(SELF_AGENT, { size: 32 });
+  const [id, verified, fresh, expires, atBlock] = await Promise.all([
+    pub.readContract({ address: SELF_REGISTRY, abi, functionName: "getAgentId", args: [key] }),
+    pub.readContract({ address: SELF_REGISTRY, abi, functionName: "isVerifiedAgent", args: [key] }),
+    pub.readContract({ address: SELF_REGISTRY, abi, functionName: "isProofFresh", args: [SELF_ID] }),
+    pub.readContract({ address: SELF_REGISTRY, abi, functionName: "proofExpiresAt", args: [SELF_ID] }),
+    pub.readContract({ address: SELF_REGISTRY, abi, functionName: "agentRegisteredAt", args: [SELF_ID] }),
+  ]);
+  check(`Self Agent ID of ${SELF_AGENT.slice(0, 8)}… is ${SELF_ID}`, id === SELF_ID, `(${id})`);
+  check("Self agent 279 is verified (hasHumanProof) and the proof is fresh", verified && fresh, `(verified ${verified}, fresh ${fresh})`);
+  const expiryDay = new Date(Number(expires) * 1000).toISOString().slice(0, 10);
+  check("Self proof expires on 2027-12-06 (UTC)", expiryDay === "2027-12-06", `(${expiryDay}, ${expires})`);
+  check(`Self agent 279 was registered at block ${SELF_BLOCK}`, atBlock === SELF_BLOCK, `(block ${atBlock})`);
+}
+{
+  const r = await receipt(SELF_BRIEF_TX);
+  const hit = r && transfers(r, USDC).some((t) => eq(t.from, SELF_AGENT) && eq(t.to, SPENDING_KEY) && t.value === 5000n);
+  check("Self-verified brief: 0.005 USDC from agent 279 → Scout payTo", !!r && r.status === "success" && hit, SELF_BRIEF_TX.slice(0, 12) + "…");
+}
+{
+  const r = await receipt(SELF_BUY_TX);
+  const tx = await anyClient((c) => c.getTransaction({ hash: SELF_BUY_TX }).catch(() => null));
+  const hit = r && transfers(r, USDC).some((t) => eq(t.from, SELF_AGENT) && eq(t.to, BUY_PAYTO) && t.value === 5000n);
+  check("Self-verified buy Reddit search: 0.005 USDC from agent 279 → buy payTo", !!r && r.status === "success" && hit, SELF_BUY_TX.slice(0, 12) + "…");
+  check("that buy was settled by Celo's x402 facilitator", !!tx && eq(tx.from, CELO_FACILITATOR), tx ? tx.from.slice(0, 10) + "…" : "no tx");
+}
+for (const [label, hash, from, amount] of [
+  ["Self agent funded 0.006 USDC from the owner wallet", SELF_FUND_OWNER_TX, AGENT_WALLET, 6000n],
+  ["Self agent funded 0.004 USDC from the spending key", SELF_FUND_SPENDER_TX, SPENDING_KEY, 4000n],
+]) {
+  const r = await receipt(hash);
+  const hit = r && transfers(r, USDC).some((t) => eq(t.from, from) && eq(t.to, SELF_AGENT) && t.value === amount);
+  check(label, !!r && r.status === "success" && hit, hash.slice(0, 12) + "…");
+  let tx = null; try { tx = await anyClient((c) => c.getTransaction({ hash }).catch(() => null)); } catch {}
+  const input = (tx?.input || "").toLowerCase();
+  const tagHex = Buffer.from(TAG).toString("hex");
+  check(`tag ${TAG} in calldata, ERC-8021 suffix: ${label}`, !!tx && input.includes(tagHex) && input.endsWith(ERC8021_MARKER), hash.slice(0, 12) + "…");
+}
+
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Onchain claims re-checked against Celo mainnet\n\n${passed} passed, ${failed} failed\n\n\`\`\`\n${rows.join("\n")}\n\`\`\`\n`);
 process.exit(failed ? 1 : 0);
