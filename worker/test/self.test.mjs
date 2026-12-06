@@ -64,7 +64,7 @@ test("unregistered agent is turned away with 403 before any quote; expired proof
 });
 
 test("verified agent gets the lower price; one person's agents share one allowance; then standard price", async () => {
-  const env = { KV: mkKV(), __self: { reader }, __facilitator: okFac };
+  const env = { KV: mkKV(), __self: { reader }, __facilitator: okFac, VERIFIED_PER_DAY: "2" };
   const quote = async (acct) => { const r = await worker.fetch(await signed(acct, URL1), env, {}); assert.equal(r.status, 402); return r.json(); };
   const buy = async (acct, q, nonce, from = acct.address) => worker.fetch(await signed(acct, URL1, { headers: { "payment-signature": pay(q, nonce, from) } }), env, {});
   let q = await quote(alice1);
@@ -105,4 +105,11 @@ test("free tier: a verified person's allowance is shared across their agents, no
   assert.equal((await free(alice1, "1.1.1.1")).status, 200);
   assert.equal((await free(alice2, "2.2.2.2")).status, 429); // same person, different agent and IP
   assert.equal((await free(bob, "1.1.1.1")).status, 200);    // different person, same IP
+});
+
+test("default allowance: one discounted brief per person per day", async () => {
+  const env = { KV: mkKV(), __self: { reader }, __facilitator: okFac };
+  const q1 = await (await worker.fetch(await signed(bob, URL1), env, {})).json(); assert.equal(q1.accepts[0].amount, "5000"); assert.equal(q1.self.allowance, 1);
+  assert.equal((await worker.fetch(await signed(bob, URL1, { headers: { "payment-signature": pay(q1, "0x77", bob.address) } }), env, {})).status, 200);
+  const q2 = await (await worker.fetch(await signed(bob, URL1), env, {})).json(); assert.equal(q2.accepts[0].amount, "20000");
 });

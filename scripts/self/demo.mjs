@@ -1,9 +1,10 @@
 // Mainnet demo for the Self Agent ID track: the same Worker, four callers, four outcomes.
 //   1. an agent that signs as a Self agent but has no human proof onchain   -> 403, turned away, nothing signed or paid
 //   2. an anonymous agent (no Self headers)                                  -> quoted the standard 0.02
-//   3. the Self-verified agent                                               -> quoted 0.005, pays over x402 (tagged settle), gets the brief
-//   4. the same person's second agent (or the same agent again)              -> shares the per-person allowance; once used, 0.02
-// Run only after the agent key exists (scripts/self/register.mjs) and holds >= 0.01 USDC (scripts/self/fund-agent.mjs).
+//   3. the Self-verified agent                                               -> quoted 0.005 (first brief of the day per person), pays over x402, gets the brief
+//   4. the same person (either of their agents)                              -> allowance used: quoted 0.02
+//   5. the verified agent buys a Reddit search on buy (usebuy.ai), settled by Celo's x402 facilitator
+// Run only after the agent key exists (scripts/self/register.mjs) and holds >= 0.01 USDC (0.005 brief + 0.005 buy call) (scripts/self/fund-agent.mjs).
 //   node scripts/self/demo.mjs [--dry]       --dry: quotes and refusals only, no payment
 import fs from "node:fs";
 import { privateKeyToAccount, generatePrivateKey } from "viem/accounts";
@@ -35,22 +36,24 @@ row({ step: 1, kind: "turned-away", caller: stranger.address, status: r.status, 
 r = await fetch(q(repoA, "anonymous-agent")); j = await r.json();
 row({ step: 2, kind: "quote", caller: "anonymous", status: r.status, tier: j.self?.tier, amount: j.accepts?.[0]?.amount });
 
-// 3/4. verified
-const policy = (payer) => defaultPolicy(net, { allowedHosts: [new URL(BASE).host], allowedPayTo: ["0xB18095490A9f775d22Ffd7ce7b833AaC510A95ad"], maxPerCall: "20000", dailyCap: "50000", ledgerFile: LEDGER });
-async function verifiedCall(acct, file, repo, by, step) {
-  const s = await (await selfSignedFetch(acct)(`${BASE}/v1/self`)).json();
-  row({ step, kind: "tier", caller: acct.address, selfAgentId: idOf(file), tier: s.self?.tier, price: s.self?.price, usedToday: s.self?.usedToday, allowance: s.self?.allowance });
-  if (DRY || s.self?.tier !== "verified") return;
-  const payer = createEoaPayer({ privateKey: readKey(file), policy: policy(acct), rpcUrl: net.rpc, fetchImpl: selfSignedFetch(acct), log: console.error });
-  const res = await payer.pay(q(repo, by), {}, { selfAgentId: idOf(file), step });
+// 3. verified: lower price, pays over x402, gets the brief. 4. the same person's allowance is now used, from either of their agents.
+// 5. the verified agent also buys data on buy (usebuy.ai), settled by Celo's x402 facilitator.
+const policy = (hosts, payTo) => defaultPolicy(net, { allowedHosts: hosts, allowedPayTo: payTo, maxPerCall: "20000", dailyCap: "50000", ledgerFile: LEDGER });
+const s3 = await (await selfSignedFetch(A)(`${BASE}/v1/self`)).json();
+row({ step: 3, kind: "tier", caller: A.address, selfAgentId: idOf(keyA), tier: s3.self?.tier, price: s3.self?.price, usedToday: s3.self?.usedToday, allowance: s3.self?.allowance });
+if (!DRY && s3.self?.tier === "verified") {
+  const payer = createEoaPayer({ privateKey: readKey(keyA), policy: policy([new URL(BASE).host], ["0xB18095490A9f775d22Ffd7ce7b833AaC510A95ad"]), rpcUrl: net.rpc, fetchImpl: selfSignedFetch(A), log: console.error });
+  const res = await payer.pay(q(repoA, `self-agent-${idOf(keyA)}`), {}, { selfAgentId: idOf(keyA), step: 3, rail: "x402-self-verified" });
   const body = await res.res.json().catch(() => ({}));
-  console.log(`step ${step}: HTTP ${res.res.status}`, body.payment?.explorer || body.error || "", "score", body.report?.score?.total);
+  console.log("step 3:", res.res.status, body.payment?.explorer || body.error || "", "score", body.report?.score?.total, JSON.stringify(body.self || {}));
 }
-await verifiedCall(A, keyA, repoA, `self-agent-${idOf(keyA)}`, 3);
-if (B) await verifiedCall(B, keyB, repoB, `self-agent-${idOf(keyB)}`, 4);
-else await verifiedCall(A, keyA, repoB, `self-agent-${idOf(keyA)}`, 4);
-// 5. allowance used: the next quote for this person is the standard price, from either agent
-for (const [acct, file] of [[A, keyA], ...(B ? [[B, keyB]] : [])]) {
-  r = await selfSignedFetch(acct)(q(repoA, "after-allowance")); j = await r.json();
-  row({ step: 5, kind: "quote", caller: acct.address, selfAgentId: idOf(file), status: r.status, tier: j.self?.tier, amount: j.accepts?.[0]?.amount, usedToday: j.self?.usedToday });
+for (const [acct, file] of [...(B ? [[B, keyB]] : []), [A, keyA]]) {
+  r = await selfSignedFetch(acct)(q(repoB, "after-allowance")); j = await r.json();
+  row({ step: 4, kind: "quote", caller: acct.address, selfAgentId: idOf(file), status: r.status, tier: j.self?.tier, amount: j.accepts?.[0]?.amount, usedToday: j.self?.usedToday, note: "same person: shared allowance" });
+}
+if (!DRY && !process.argv.includes("--no-buy")) {
+  const { BUY_GATEWAY } = await import("../../src/config.mjs");
+  const payer = createEoaPayer({ privateKey: readKey(keyA), policy: policy([new URL(BUY_GATEWAY).host], ["0x20faAca5F980E29639A0FCC6dcA6988E18ed333B"]), rpcUrl: net.rpc, log: console.error });
+  const res = await payer.pay(`${BUY_GATEWAY}/v1/social/reddit/posts/search`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: "self agent id", sort: "new", timeRange: "month" }) }, { selfAgentId: idOf(keyA), step: 5, source: "reddit.posts.search", rail: "x402-celo-facilitator" });
+  console.log("step 5 (buy, Celo facilitator):", res.res.status, res.entry?.tx || "");
 }

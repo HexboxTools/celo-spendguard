@@ -5,7 +5,7 @@ import { requirements, matchOffer, facilitator, netOf, b64, unb64 } from "./pay.
 import { checkSelfAgent, SELF_REGISTRY } from "./self.mjs";
 
 export const VERSION = "0.3.0";
-const DEFAULTS = { PAY_TO: "0xB18095490A9f775d22Ffd7ce7b833AaC510A95ad", PRICE: "20000", NETWORK: "celo", ATTRIBUTION: "celo_73a54a0daad9", FREE_PER_HOUR: "6", VERIFIED_PRICE: "5000", VERIFIED_PER_DAY: "2", ANON_PER_DAY: "20" };
+const DEFAULTS = { PAY_TO: "0xB18095490A9f775d22Ffd7ce7b833AaC510A95ad", PRICE: "20000", NETWORK: "celo", ATTRIBUTION: "celo_73a54a0daad9", FREE_PER_HOUR: "6", VERIFIED_PRICE: "5000", VERIFIED_PER_DAY: "1", ANON_PER_DAY: "20" };
 // Both are filled in at build time (build.mjs); tests run the source directly.
 const BAZAAR = typeof __BAZAAR__ !== "undefined" ? __BAZAAR__ : {};
 const BUILD = typeof __BUILD__ !== "undefined" ? __BUILD__ : "source";
