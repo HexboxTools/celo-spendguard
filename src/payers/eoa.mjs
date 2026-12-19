@@ -4,6 +4,7 @@
 import { x402Client, wrapFetchWithPayment, decodePaymentResponseHeader } from "@x402/fetch";
 import { ExactEvmScheme } from "@x402/evm/exact/client";
 import { privateKeyToAccount } from "viem/accounts";
+import { checkBeforePay } from "../vet402.mjs";
 
 export function createEoaPayer({ privateKey, policy, rpcUrl, fetchImpl = globalThis.fetch, log = () => {} }) {
   const account = privateKeyToAccount(privateKey);
@@ -31,6 +32,13 @@ export function createEoaPayer({ privateKey, policy, rpcUrl, fetchImpl = globalT
   const paidFetch = wrapFetchWithPayment(fetchImpl, client);
 
   async function pay(url, init = {}, meta = {}) {
+    const vet = await checkBeforePay(url, String(init.method || "GET").toUpperCase());
+    if (vet.recommendation === "BLOCK") {
+      const reason = `vet402 BLOCK (resource ${vet.resourceId})`;
+      log(`REFUSED by vet402: ${reason}. Nothing signed.`);
+      policy.record({ kind: "refused", url, reason, payer: account.address });
+      return { res: new Response(reason, { status: 403 }), paid: false, refused: reason };
+    }
     current = { url, req: null };
     let res;
     try {

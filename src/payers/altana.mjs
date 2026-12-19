@@ -9,6 +9,7 @@
 // the host and payTo allowlist and the public ledger on top.
 import fs from "node:fs";
 import { createClient, CELO, CELO_SEPOLIA, signerFromPrivateKey, deserializeSession } from "@altananetwork/sdk";
+import { checkBeforePay } from "../vet402.mjs";
 
 export function altanaNetwork(name) { return name === "celo-sepolia" ? CELO_SEPOLIA : CELO; }
 
@@ -22,6 +23,12 @@ export function createAltanaPayer({ session, policy, networkName = "celo", appCo
   const client = createClient({ chains: [net], ...(appCode ? { appCode } : {}) });
 
   async function pay(url, init = {}, meta = {}) {
+    const vet = await checkBeforePay(url, String(init.method || "GET").toUpperCase());
+    if (vet.recommendation === "BLOCK") {
+      const reason = `vet402 BLOCK (resource ${vet.resourceId})`;
+      policy.record({ kind: "refused", url, reason, payer: session.walletAddress });
+      return { res: new Response(reason, { status: 403 }), paid: false, refused: reason };
+    }
     // Read the 402 first so our own policy sees the exact requirement before anything is signed.
     const probe = await fetchImpl(url, init);
     if (probe.status !== 402) return { res: probe, paid: false };

@@ -196,6 +196,9 @@ ALTANA_SESSION_KEY_FILE=./session.key SPENDGUARD_ATTRIBUTION_CODE=celo_xxx node 
 
 Key files contain a line with the 0x-prefixed private key. Defaults: `SPENDGUARD_MAX_PER_CALL=10000` ($0.01) and `SPENDGUARD_DAILY_CAP=50000` ($0.05 a day). Paid hosts are limited to `gateway.usebuy.ai` and its `payTo` address.
 
+`VET402_API_KEY` (optional): when set, each paid call asks vet402 about the URL before signing. A BLOCK decision skips payment. With no key, no answer, or any other decision, the call stays unchanged.
+`VET402_BASE_URL` (optional): base URL for that check. Default `https://vet402.com/api/v1`.
+
 ## Want a brief?
 
 Run the curl under *Try it now*, or open an issue with your project name and repo. Hexbox may run it for you and link the brief in the issue; there is no guaranteed turnaround.
